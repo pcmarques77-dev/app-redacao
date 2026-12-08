@@ -533,8 +533,9 @@ function AdminUsuariosPageContent({
                           Ocultar da lista de jornalistas
                         </span>
                         <span className="mt-1 block text-xs font-normal text-slate-500">
-                          Some dos seletores e do filtro do calendário. Pautas
-                          e escalas já atribuídas continuam com o nome.
+                          Some dos seletores e do filtro do calendário. Conteúdo
+                          criado fica em sandbox (autor + superadmin). Pautas e
+                          escalas já atribuídas continuam com o nome.
                         </span>
                       </span>
                     </label>
@@ -590,27 +591,6 @@ function AdminUsuariosPageContent({
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/25 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-600"
                   />
                 </div>
-                {isSuperUi ? (
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3">
-                    <label className="flex items-start gap-3 text-sm text-slate-800">
-                      <input
-                        type="checkbox"
-                        checked={editOculto}
-                        onChange={(e) => setEditOculto(e.target.checked)}
-                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-500"
-                      />
-                      <span>
-                        <span className="font-medium">
-                          Usuário oculto (demo)
-                        </span>
-                        <span className="mt-0.5 block text-xs text-slate-600">
-                          Fora das listas da redação. Conteúdo criado só para
-                          ele e o superadmin.
-                        </span>
-                      </span>
-                    </label>
-                  </div>
-                ) : null}
               </div>
               <div className="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
                 {isSuperUi ? (
