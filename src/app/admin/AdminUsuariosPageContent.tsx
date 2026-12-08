@@ -183,9 +183,9 @@ function AdminUsuariosPageContent({
   const isEditorUi = isEditorRole(currentUserRole);
   const canCreateUser =
     !currentUserOculto && (isSuperUi || isEditorUi);
-  const canToggleOcultoLista = canCreateUser;
+  const canToggleOcultoLista = isSuperUi;
   const canEditRow = (r: UsuarioTableRow) =>
-    isSuperUi || isEditorUi || r.id === currentUserId;
+    isSuperUi || r.id === currentUserId;
 
   const openEdit = useCallback((row: UsuarioTableRow) => {
     setEditing(row);
@@ -267,7 +267,9 @@ function AdminUsuariosPageContent({
         funcao: editFuncao,
         data_criacao: editDataCriacao,
         senha: editSenha,
-        oculto_lista_jornalistas: editOcultoLista,
+        ...(isSuperUi
+          ? { oculto_lista_jornalistas: editOcultoLista }
+          : {}),
       });
       setSalvandoEdicao(false);
       if (!res.ok) {
@@ -287,6 +289,7 @@ function AdminUsuariosPageContent({
       editSenha,
       editDataCriacao,
       editOcultoLista,
+      isSuperUi,
       refreshRows,
     ]
   );
@@ -533,9 +536,8 @@ function AdminUsuariosPageContent({
                           Ocultar da lista de jornalistas
                         </span>
                         <span className="mt-1 block text-xs font-normal text-slate-500">
-                          Some dos seletores e do filtro do calendário. Conteúdo
-                          criado fica em sandbox (autor + superadmin). Pautas e
-                          escalas já atribuídas continuam com o nome.
+                          Usuário oculto (demo): some dos seletores e o conteúdo
+                          criado fica em sandbox (só autor + superadmin).
                         </span>
                       </span>
                     </label>

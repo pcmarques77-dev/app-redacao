@@ -26,8 +26,9 @@ Registro das remediações aplicadas (fases A–E) e como **reverter por etapa**
 
 ## Fase A — RLS no banco (crítico)
 
-**Migration aplicada (remoto + espelho local):**  
-`supabase/migrations/20261208010000_harden_rls_pautas_escalas_radar.sql`
+**Migrations aplicadas (remoto + espelho local):**  
+- `supabase/migrations/20261208010000_harden_rls_pautas_escalas_radar.sql`
+- `supabase/migrations/20261208020000_fix_sandbox_helpers_usuarios_rls.sql` (follow-up)
 
 ### O que mudou
 
@@ -37,6 +38,7 @@ Registro das remediações aplicadas (fases A–E) e como **reverter por etapa**
 - Mutações de app continuam via **service role** (server actions).
 - `REVOKE EXECUTE` de `handle_new_user` para `anon`/`authenticated`/`public`.
 - Helpers: `is_superadmin_email()`, `usuario_is_oculto()`, `can_view_authored_row()`.
+- **Follow-up 2026-12-08:** helpers em `SECURITY DEFINER` (evita fail-open do sandbox quando `usuarios` não é legível); `usuario_is_oculto` **não** é executável por `authenticated`; policy `usuarios_select_authenticated` + `REVOKE` de escrita em `usuarios` para `anon`/`authenticated`.
 
 ### Como reverter (emergência)
 
@@ -65,14 +67,15 @@ npx supabase db query --linked < supabase/migrations/20261208010000_harden_rls_p
 - `src/app/actions/pautas.ts` — `canModifyRow` com autor oculto; hard news / delete
 - `src/app/actions/escalas.ts` — `saveAgendaAction`, `deleteAgendaAction`, `moveAgendaToDateAction`
 - `src/components/PautasDashboard.tsx` — `canDragAgenda` alinhado ao ACL
-- `src/app/actions/usuarios.ts`, `src/app/actions/admin.ts` — demo não cria usuários
-- `src/app/admin/AdminUsuariosPageContent.tsx`, `src/app/admin/novo-usuario/page.tsx` — UI esconde/redireciona criar usuário para oculto
+- `src/app/actions/usuarios.ts`, `src/app/actions/admin.ts` — demo não cria usuários; **só superadmin** cria/marca oculto
+- `src/app/admin/AdminUsuariosPageContent.tsx`, `src/app/admin/novo-usuario/page.tsx` — UI esconde/redireciona criar usuário para oculto; toggle oculto só na UI do superadmin
 
 ### Comportamento esperado
 
 - Conta **oculto (demo):** mutações só no próprio conteúdo; UI de Editor, sem atalho privilegiado.
 - Pauta/escala cujo **autor é oculto:** só o autor ou superadmin mutam.
 - Agenda: Editor/superadmin (não demo) ou dono da linha.
+- **Só superadmin** cria ou marca `oculto_lista_jornalistas` (Editor não). Conta master não pode ser marcada oculta.
 
 ### Como reverter (parcial, sem tocar no banco)
 

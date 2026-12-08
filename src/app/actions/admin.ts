@@ -201,13 +201,8 @@ export async function listUsuariosTableAction(): Promise<
       oculto_lista_jornalistas: row.oculto_lista_jornalistas === true,
     }))
     .filter((row) => !isSuperAdminEmail(row.email))
-    // Contas ocultas: só superadmin/Editor gerenciam (Editors precisam vê-las para o toggle).
-    .filter(
-      (row) =>
-        actor.isSuperAdmin ||
-        actor.isEditor ||
-        !row.oculto_lista_jornalistas
-    );
+    // Contas ocultas: só o superadmin lista/gerencia.
+    .filter((row) => actor.isSuperAdmin || !row.oculto_lista_jornalistas);
 
   return { ok: true, rows };
 }
@@ -295,21 +290,17 @@ export async function updateUsuariosRowAction(
   }
 
   const senhaNova = payload.senha?.trim() ?? "";
-  const canSetOculto = actor.isSuperAdmin || actor.isEditor;
-  const ocultoLista = payload.oculto_lista_jornalistas === true;
+  const wantsOculto = payload.oculto_lista_jornalistas === true;
 
   if (!actor.isSuperAdmin && id !== actor.userId) {
-    if (!actor.isEditor) {
-      return { ok: false, error: "Acesso negado." };
-    }
-    const { error } = await admin
-      .from("usuarios")
-      .update({ oculto_lista_jornalistas: ocultoLista })
-      .eq("id", id);
-    if (error) {
-      return { ok: false, error: error.message };
-    }
-    return { ok: true };
+    return { ok: false, error: "Acesso negado." };
+  }
+
+  if (wantsOculto && !actor.isSuperAdmin) {
+    return {
+      ok: false,
+      error: "Apenas o superadmin pode marcar usuário como oculto (demo).",
+    };
   }
 
   const nome = payload.nome.trim();
@@ -336,6 +327,13 @@ export async function updateUsuariosRowAction(
     const email = payload.email.trim() || null;
     const funcao = payload.funcao.trim() || null;
 
+    if (wantsOculto && isSuperAdminEmail(email)) {
+      return {
+        ok: false,
+        error: "A conta superadmin não pode ser marcada como oculta.",
+      };
+    }
+
     let data_criacao: string | null = null;
     if (payload.data_criacao.trim()) {
       const d = new Date(payload.data_criacao);
@@ -345,19 +343,15 @@ export async function updateUsuariosRowAction(
       data_criacao = d.toISOString();
     }
 
-    const updateRow: Record<string, unknown> = {
-      nome,
-      email,
-      funcao,
-      data_criacao,
-    };
-    if (canSetOculto) {
-      updateRow.oculto_lista_jornalistas = ocultoLista;
-    }
-
     const { error } = await admin
       .from("usuarios")
-      .update(updateRow)
+      .update({
+        nome,
+        email,
+        funcao,
+        data_criacao,
+        oculto_lista_jornalistas: wantsOculto,
+      })
       .eq("id", id);
 
     if (error) {
@@ -377,19 +371,16 @@ export async function updateUsuariosRowAction(
       return { ok: false, error: "Registro não encontrado." };
     }
 
-    const updateRow: Record<string, unknown> = {
-      nome,
-      email: existing.email,
-      funcao: existing.funcao,
-      data_criacao: existing.data_criacao,
-    };
-    if (canSetOculto) {
-      updateRow.oculto_lista_jornalistas = ocultoLista;
-    }
-
     const { error } = await admin
       .from("usuarios")
-      .update(updateRow)
+      .update({
+        nome,
+        email: existing.email,
+        funcao: existing.funcao,
+        data_criacao: existing.data_criacao,
+        // Não-superadmin nunca altera o flag (mantém o valor atual).
+        oculto_lista_jornalistas: existing.oculto_lista_jornalistas === true,
+      })
       .eq("id", id);
 
     if (error) {

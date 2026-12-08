@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import { getAdminActor } from "@/app/actions/admin";
+import { isSuperAdminEmail } from "@/lib/admin-acl";
 
 function getServiceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -80,6 +81,12 @@ export async function criarNovoUsuario(
     return {
       success: false,
       error: "Apenas o superadmin pode criar usuário oculto (demo).",
+    };
+  }
+  if (wantsOculto && isSuperAdminEmail(emailRaw)) {
+    return {
+      success: false,
+      error: "A conta superadmin não pode ser marcada como oculta.",
     };
   }
   const ocultoLista = actor.isSuperAdmin && wantsOculto;

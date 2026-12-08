@@ -52,8 +52,10 @@ export function canMutateAsPrivilegedEditor(args: {
   isEditor?: boolean;
   ocultoLista?: boolean;
 }): boolean {
+  // Superadmin nunca perde mutação privilegiada, mesmo se marcado oculto por engano.
+  if (args.isSuperAdmin) return true;
   if (args.ocultoLista) return false;
-  return Boolean(args.isSuperAdmin || args.isEditor);
+  return Boolean(args.isEditor);
 }
 
 /** Super admin, Editor (não demo) ou o próprio jornalista: gerenciar Streamyard. */
