@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSessionPrivilegesAction } from "@/app/actions/admin";
 import { AgendasMinistrosPanel } from "@/components/AgendasMinistrosPanel";
 import { PautasAppHeader, type PautasHeaderSession } from "@/components/PautasAppHeader";
+import { TruncatedHoverText } from "@/components/TruncatedHoverText";
 import { FonteLogo } from "./FonteLogo";
 
 const TRENDS_DISPLAY_LIMIT = 50;
@@ -529,24 +530,26 @@ export function RondaClient({
                 key={`ronda-${i}-${n.link}`}
                 className="flex flex-col rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
               >
-                <h2
-                  className={
-                    tituloEhLink
-                      ? "text-sm font-semibold leading-snug text-slate-900"
-                      : "line-clamp-3 text-sm font-semibold leading-snug text-slate-900"
-                  }
-                >
+                <h2 className="text-sm font-semibold leading-snug text-slate-900">
                   {tituloEhLink ? (
-                    <a
-                      href={n.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="line-clamp-3 block text-inherit transition hover:text-teal-700 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2"
+                    <TruncatedHoverText
+                      text={n.titulo}
+                      className="line-clamp-3 block"
                     >
-                      {n.titulo}
-                    </a>
+                      <a
+                        href={n.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block text-inherit transition hover:text-teal-700 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2"
+                      >
+                        {n.titulo}
+                      </a>
+                    </TruncatedHoverText>
                   ) : (
-                    n.titulo
+                    <TruncatedHoverText
+                      text={n.titulo}
+                      className="line-clamp-3"
+                    />
                   )}
                 </h2>
                 {n.destaque ? (

@@ -65,6 +65,7 @@ export default function NovaPautaPage() {
     userId: string;
     email: string;
     funcao: string | null;
+    ocultoLista: boolean;
   } | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
   const [sessionError, setSessionError] = useState<string | null>(null);
@@ -77,6 +78,8 @@ export default function NovaPautaPage() {
         : false,
     [sessionCtx]
   );
+  const assignOtherReporters =
+    privilegedSession && !sessionCtx?.ocultoLista;
 
   useEffect(() => {
     void getPautaSessionAction().then((r) => {
@@ -86,6 +89,7 @@ export default function NovaPautaPage() {
           userId: r.userId,
           email: r.email,
           funcao: r.funcao,
+          ocultoLista: r.ocultoLista,
         });
         setSessionError(null);
       } else {
@@ -96,9 +100,9 @@ export default function NovaPautaPage() {
   }, []);
 
   useEffect(() => {
-    if (!sessionCtx || privilegedSession) return;
+    if (!sessionCtx || assignOtherReporters) return;
     setReporterId(sessionCtx.userId);
-  }, [sessionCtx, privilegedSession]);
+  }, [sessionCtx, assignOtherReporters]);
 
   useEffect(() => {
     let cancelled = false;
@@ -137,11 +141,11 @@ export default function NovaPautaPage() {
         setErroFormPauta("Informe o título provisório.");
         return;
       }
-      if (privilegedSession && !reporterId.trim()) {
+      if (assignOtherReporters && !reporterId.trim()) {
         setErroFormPauta("Selecione um repórter.");
         return;
       }
-      if (!privilegedSession && !sessionCtx?.userId) {
+      if (!sessionCtx?.userId) {
         setErroFormPauta("Sessão inválida. Atualize a página e tente novamente.");
         return;
       }
@@ -164,9 +168,9 @@ export default function NovaPautaPage() {
         status,
         demanda_multimidia: multimidia,
         tipos_multimidia: multimidia ? tiposMultimidia : [],
-        reporter_id: privilegedSession
+        reporter_id: assignOtherReporters
           ? reporterId.trim()
-          : sessionCtx!.userId,
+          : sessionCtx.userId,
       });
 
       setSalvandoPauta(false);
@@ -297,7 +301,7 @@ export default function NovaPautaPage() {
                     ))}
                   </select>
                 </div>
-                {privilegedSession ? (
+                {assignOtherReporters ? (
                   <div>
                     <label
                       htmlFor="reporter-id"

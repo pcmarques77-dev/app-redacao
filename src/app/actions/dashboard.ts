@@ -18,6 +18,7 @@ import {
   type PautaDashboardRow,
 } from "@/lib/pautas-shared";
 import {
+  canViewerSeeAuthoredContent,
   filterUsuariosForSelects,
   reporterNomeVisivel,
 } from "@/lib/usuarios-select";
@@ -67,7 +68,7 @@ const PAUTA_DASHBOARD_SELECT = `
           reporter_id,
           demanda_multimidia,
           tipos_multimidia,
-          reporter:usuarios!pautas_reporter_id_fkey(nome, email)
+          reporter:usuarios!pautas_reporter_id_fkey(nome, email, oculto_lista_jornalistas)
         `;
 
 const PAUTA_DASHBOARD_SELECT_INNER = `
@@ -79,29 +80,49 @@ const PAUTA_DASHBOARD_SELECT_INNER = `
           reporter_id,
           demanda_multimidia,
           tipos_multimidia,
-          reporter:usuarios!pautas_reporter_id_fkey!inner(nome, email)
+          reporter:usuarios!pautas_reporter_id_fkey!inner(nome, email, oculto_lista_jornalistas)
         `;
 
-function mapDashboardPautas(data: unknown): PautaDashboardRow[] {
+function mapDashboardPautas(
+  data: unknown,
+  viewer?: { userId: string; isSuperAdmin: boolean }
+): PautaDashboardRow[] {
   return (
     (data ?? []) as (PautaDashboardRow & {
-      reporter?: { nome: string | null; email?: string | null } | null;
+      reporter?: {
+        nome: string | null;
+        email?: string | null;
+        oculto_lista_jornalistas?: boolean | null;
+      } | null;
     })[]
-  ).map((row) => {
-    const rawStatus =
-      typeof row.status === "string" || row.status === null ? row.status : null;
-    const rawDm = (row as { demanda_multimidia?: unknown }).demanda_multimidia;
-    const tipos = coerceTiposMultimidia(
-      (row as { tipos_multimidia?: unknown }).tipos_multimidia
-    );
-    return {
-      ...row,
-      reporter: reporterNomeVisivel(row.reporter),
-      status: coercePautaStatus(rawStatus),
-      demanda_multimidia: rawDm === true || tipos.length > 0,
-      tipos_multimidia: tipos,
-    };
-  });
+  )
+    .filter((row) =>
+      viewer
+        ? canViewerSeeAuthoredContent({
+            viewerUserId: viewer.userId,
+            viewerIsSuperAdmin: viewer.isSuperAdmin,
+            authorUserId: row.reporter_id,
+            authorIsOculto: row.reporter?.oculto_lista_jornalistas === true,
+          })
+        : true
+    )
+    .map((row) => {
+      const rawStatus =
+        typeof row.status === "string" || row.status === null
+          ? row.status
+          : null;
+      const rawDm = (row as { demanda_multimidia?: unknown }).demanda_multimidia;
+      const tipos = coerceTiposMultimidia(
+        (row as { tipos_multimidia?: unknown }).tipos_multimidia
+      );
+      return {
+        ...row,
+        reporter: reporterNomeVisivel(row.reporter),
+        status: coercePautaStatus(rawStatus),
+        demanda_multimidia: rawDm === true || tipos.length > 0,
+        tipos_multimidia: tipos,
+      };
+    });
 }
 
 export type LoadDashboardSession = {
@@ -111,6 +132,7 @@ export type LoadDashboardSession = {
   funcao: string | null;
   isSuperAdmin: boolean;
   isEditor: boolean;
+  ocultoLista: boolean;
 };
 
 /**
@@ -144,9 +166,8 @@ export async function loadDashboardAction(
   const { rangeStart, rangeEnd } = dashboardEscalaQueryRange(input);
   const bounds = deadlineBoundsForRange(rangeStart, rangeEnd);
 
-  const privileged = actor.isSuperAdmin || actor.isEditor;
-
-  let pautasQuery = admin
+  // Leitura compartilhada da redação; sandbox de usuários ocultos filtrado em mapDashboardPautas.
+  const pautasQuery = admin
     .from("pautas")
     .select(PAUTA_DASHBOARD_SELECT)
     .eq("hard_news", false)
@@ -154,19 +175,18 @@ export async function loadDashboardAction(
     .lt("deadline", bounds.lt)
     .order("deadline", { ascending: true, nullsFirst: false });
 
-  if (!privileged) {
-    pautasQuery = pautasQuery.eq("reporter_id", actor.userId);
-  }
+  const viewer = {
+    userId: actor.userId,
+    isSuperAdmin: actor.isSuperAdmin,
+  };
 
   const [pautasResult, escalasResult, reportersResult] = await Promise.all([
     pautasQuery,
-    queryEscalasOverlappingRange(admin, rangeStart, rangeEnd, actor.userId),
-    privileged
-      ? admin
-          .from("usuarios")
-          .select("id, nome, email, oculto_lista_jornalistas")
-          .order("nome", { ascending: true })
-      : Promise.resolve({ data: [], error: null }),
+    queryEscalasOverlappingRange(admin, rangeStart, rangeEnd, viewer),
+    admin
+      .from("usuarios")
+      .select("id, nome, email, oculto_lista_jornalistas")
+      .order("nome", { ascending: true }),
   ]);
 
   if (pautasResult.error) {
@@ -188,12 +208,14 @@ export async function loadDashboardAction(
       funcao: actor.funcao,
       isSuperAdmin: actor.isSuperAdmin,
       isEditor: actor.isEditor,
+      ocultoLista: actor.ocultoLista,
     },
-    pautas: mapDashboardPautas(pautasResult.data),
+    pautas: mapDashboardPautas(pautasResult.data, viewer),
     escalas: escalasResult.rows,
     reporters: filterUsuariosForSelects(
       (reportersResult.data ?? []) as (ReporterOptionRow & {
         email?: string | null;
+        oculto_lista_jornalistas?: boolean | null;
       })[]
     ).map(({ id, nome }) => ({ id, nome })),
   };
@@ -229,8 +251,11 @@ export async function listPautasPageAction(
     filtroReporter.length > 0 && filtroReporter !== "Todos";
   const filterEditoria =
     filtroEditoria.length > 0 && filtroEditoria !== "Todos";
-  const privileged = actor.isSuperAdmin || actor.isEditor;
   const ascending = input.sortDirection !== "desc";
+  const viewer = {
+    userId: actor.userId,
+    isSuperAdmin: actor.isSuperAdmin,
+  };
 
   let q = admin
     .from("pautas")
@@ -240,9 +265,6 @@ export async function listPautasPageAction(
     )
     .eq("hard_news", false);
 
-  if (!privileged) {
-    q = q.eq("reporter_id", actor.userId);
-  }
   if (filterEditoria) {
     q = q.eq("editoria", filtroEditoria);
   }
@@ -272,6 +294,6 @@ export async function listPautasPageAction(
 
   if (error) return { ok: false, error: error.message };
 
-  const rows = mapDashboardPautas(data);
+  const rows = mapDashboardPautas(data, viewer);
   return { ok: true, rows, total: count ?? rows.length };
 }

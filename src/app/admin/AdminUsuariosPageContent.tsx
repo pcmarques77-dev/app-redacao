@@ -105,6 +105,7 @@ function AdminUsuariosPageContent({
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [currentUserEmail, setCurrentUserEmail] = useState("");
   const [currentUserRole, setCurrentUserRole] = useState("");
+  const [currentUserOculto, setCurrentUserOculto] = useState(false);
   const [authHydrated, setAuthHydrated] = useState(false);
   const processedEditarParamRef = useRef<string | null>(null);
 
@@ -163,12 +164,14 @@ function AdminUsuariosPageContent({
         if (uid) {
           const { data: row } = await supabase
             .from("usuarios")
-            .select("funcao")
+            .select("funcao, oculto_lista_jornalistas")
             .eq("id", uid)
             .maybeSingle();
           setCurrentUserRole(row?.funcao?.trim() ?? "");
+          setCurrentUserOculto(row?.oculto_lista_jornalistas === true);
         } else {
           setCurrentUserRole("");
+          setCurrentUserOculto(false);
         }
       } finally {
         setAuthHydrated(true);
@@ -178,7 +181,8 @@ function AdminUsuariosPageContent({
 
   const isSuperUi = isSuperAdminEmail(currentUserEmail);
   const isEditorUi = isEditorRole(currentUserRole);
-  const canCreateUser = isSuperUi || isEditorUi;
+  const canCreateUser =
+    !currentUserOculto && (isSuperUi || isEditorUi);
   const canToggleOcultoLista = canCreateUser;
   const canEditRow = (r: UsuarioTableRow) =>
     isSuperUi || isEditorUi || r.id === currentUserId;
@@ -275,14 +279,23 @@ function AdminUsuariosPageContent({
       setEditing(null);
       void refreshRows();
     },
-    [editing, editNome, editEmail, editFuncao, editSenha, editDataCriacao, editOcultoLista, refreshRows]
+    [
+      editing,
+      editNome,
+      editEmail,
+      editFuncao,
+      editSenha,
+      editDataCriacao,
+      editOcultoLista,
+      refreshRows,
+    ]
   );
 
   const handleExcluir = useCallback(
     async (row: UsuarioTableRow) => {
       if (
         !window.confirm(
-          "Tem certeza que deseja excluir este usuário permanentemente? O acesso dele ao sistema será revogado imediatamente."
+          "Tem certeza que deseja excluir este usuário permanentemente? O acesso dele será revogado e as pautas vinculadas a ele também serão removidas."
         )
       ) {
         return;
@@ -360,14 +373,17 @@ function AdminUsuariosPageContent({
               <table className="w-full table-fixed divide-y divide-slate-200 text-left text-sm">
                 <thead className="bg-slate-50">
                       <tr>
-                        <th className="w-[28%] px-3 py-2.5 font-semibold text-slate-700 sm:px-4">
+                        <th className="w-[24%] px-3 py-2.5 font-semibold text-slate-700 sm:px-4">
                           Nome
                         </th>
-                        <th className="w-[32%] px-3 py-2.5 font-semibold text-slate-700 sm:px-4">
+                        <th className="w-[28%] px-3 py-2.5 font-semibold text-slate-700 sm:px-4">
                           E-mail
                         </th>
-                        <th className="w-[22%] px-3 py-2.5 font-semibold text-slate-700 sm:px-4">
+                        <th className="w-[18%] px-3 py-2.5 font-semibold text-slate-700 sm:px-4">
                           Função
+                        </th>
+                        <th className="w-[12%] px-3 py-2.5 font-semibold text-slate-700 sm:px-4">
+                          Visibilidade
                         </th>
                         <th className="w-[14%] px-3 py-2.5 font-semibold text-slate-700 sm:px-4">
                           <span className="sr-only">Ações</span>
@@ -396,6 +412,15 @@ function AdminUsuariosPageContent({
                             <span className="line-clamp-2 break-words text-slate-600">
                               {r.funcao?.trim() || "—"}
                             </span>
+                          </td>
+                          <td className="px-3 py-2.5 align-middle sm:px-4">
+                            {r.oculto_lista_jornalistas ? (
+                              <span className="inline-flex rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900 ring-1 ring-inset ring-amber-200">
+                                Oculto
+                              </span>
+                            ) : (
+                              <span className="text-xs text-slate-400">—</span>
+                            )}
                           </td>
                           <td className="px-3 py-2.5 align-middle sm:px-4">
                             {canEditRow(r) ? (
@@ -565,6 +590,27 @@ function AdminUsuariosPageContent({
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/25 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-600"
                   />
                 </div>
+                {isSuperUi ? (
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3">
+                    <label className="flex items-start gap-3 text-sm text-slate-800">
+                      <input
+                        type="checkbox"
+                        checked={editOculto}
+                        onChange={(e) => setEditOculto(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-500"
+                      />
+                      <span>
+                        <span className="font-medium">
+                          Usuário oculto (demo)
+                        </span>
+                        <span className="mt-0.5 block text-xs text-slate-600">
+                          Fora das listas da redação. Conteúdo criado só para
+                          ele e o superadmin.
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                ) : null}
               </div>
               <div className="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
                 {isSuperUi ? (

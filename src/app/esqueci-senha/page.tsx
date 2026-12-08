@@ -7,7 +7,7 @@ import { solicitarLinkAcesso } from "@/app/actions/auth";
 export default function EsqueciSenhaPage() {
   const [email, setEmail] = useState("");
   const [erro, setErro] = useState<string | null>(null);
-  const [sucesso, setSucesso] = useState(false);
+  const [sucessoMsg, setSucessoMsg] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   const handleSubmit = useCallback(
@@ -29,7 +29,10 @@ export default function EsqueciSenhaPage() {
         return;
       }
 
-      setSucesso(true);
+      setSucessoMsg(
+        res.message ??
+          "Se o e-mail estiver cadastrado, você receberá um link em instantes."
+      );
     },
     [email]
   );
@@ -47,12 +50,12 @@ export default function EsqueciSenhaPage() {
             </p>
           </div>
 
-          {sucesso ? (
+          {sucessoMsg ? (
             <p
               className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-center text-sm text-emerald-800"
               role="status"
             >
-              Link enviado! Verifique sua caixa de entrada
+              {sucessoMsg}
             </p>
           ) : (
             <form className="space-y-5" onSubmit={handleSubmit} noValidate>

@@ -15,6 +15,7 @@ import {
 } from "react";
 import {
   hasPrivilegedEditorAccess,
+  canManageAgendaEntry,
   canManageNotaPessoal,
   canManageStreamyardEntry,
   canUserEditOrDeletePauta,
@@ -74,6 +75,7 @@ import {
 import { PlannerMonthPicker } from "@/components/PlannerMonthPicker";
 import { MultimidiaField } from "@/components/MultimidiaField";
 import { PautasAppHeader, type PautasHeaderSession } from "@/components/PautasAppHeader";
+import { TruncatedHoverText } from "@/components/TruncatedHoverText";
 import {
   DASHBOARD_CAL_STORAGE_KEY,
   PAUTAS_DASHBOARD_HOME_EVENT,
@@ -801,7 +803,10 @@ function PautasCalendar({
               title="Efeméride — referência editorial (não editável)"
               className={efemerideCalendarChipClass(ef.category)}
             >
-              <span className="line-clamp-2">
+              <TruncatedHoverText
+                text={`${efemerideEmoji(ef)} ${ef.title}`.trim()}
+                className="line-clamp-2"
+              >
                 {efemerideEmoji(ef)} {ef.title}
                 {scopeEmoji && (
                   <span
@@ -812,7 +817,7 @@ function PautasCalendar({
                     {scopeEmoji}
                   </span>
                 )}
-              </span>
+              </TruncatedHoverText>
             </div>
           );
         })}
@@ -850,13 +855,15 @@ function PautasCalendar({
                 }}
                 className="block w-full cursor-pointer rounded border border-violet-400/70 bg-violet-100 px-1.5 py-1 text-left text-[10px] font-medium leading-snug text-violet-950 shadow-sm transition hover:ring-2 hover:ring-violet-400/50 focus-visible:outline focus-visible:ring-2 focus-visible:ring-violet-500"
               >
-                <span className="line-clamp-2 font-semibold">
-                  👑 {nomeFeriado}: {escalaUsuarioNome(e)}
-                </span>
+                <TruncatedHoverText
+                  text={`👑 ${nomeFeriado}: ${escalaUsuarioNome(e)}`}
+                  className="line-clamp-2 font-semibold"
+                />
                 {periodoLabel && (
-                  <span className="mt-0.5 block truncate text-[9px] font-normal tabular-nums opacity-85">
-                    {periodoLabel}
-                  </span>
+                  <TruncatedHoverText
+                    text={periodoLabel}
+                    className="mt-0.5 block truncate text-[9px] font-normal tabular-nums opacity-85"
+                  />
                 )}
               </button>
             );
@@ -874,13 +881,15 @@ function PautasCalendar({
                 }}
                 className="block w-full cursor-pointer rounded border border-slate-700/35 bg-slate-800 px-1.5 py-1 text-left text-[10px] font-medium leading-snug text-amber-50 shadow-sm transition hover:ring-2 hover:ring-amber-400/40 focus-visible:outline focus-visible:ring-2 focus-visible:ring-amber-400"
               >
-                <span className="line-clamp-2 font-semibold">
-                  Plantão: {escalaUsuarioNome(e)}
-                </span>
+                <TruncatedHoverText
+                  text={`Plantão: ${escalaUsuarioNome(e)}`}
+                  className="line-clamp-2 font-semibold"
+                />
                 {e.horario?.trim() && (
-                  <span className="mt-0.5 block truncate text-[9px] font-normal tabular-nums opacity-85">
-                    {e.horario.trim()}
-                  </span>
+                  <TruncatedHoverText
+                    text={e.horario.trim()}
+                    className="mt-0.5 block truncate text-[9px] font-normal tabular-nums opacity-85"
+                  />
                 )}
               </button>
             );
@@ -904,13 +913,15 @@ function PautasCalendar({
                 className={`block w-full rounded border border-[#9bb86a]/55 bg-[#c2e381] px-1.5 py-1 text-left text-[10px] font-medium leading-snug text-lime-950 shadow-sm transition hover:bg-[#b8d972] hover:ring-2 hover:ring-[#9bb86a]/40 focus-visible:outline focus-visible:ring-2 focus-visible:ring-[#8fad5c] ${canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"}`}
               >
                 <span className="block font-semibold">Streamyard</span>
-                <span className="line-clamp-2 block font-medium">
-                  {escalaUsuarioNome(e)}
-                </span>
+                <TruncatedHoverText
+                  text={escalaUsuarioNome(e)}
+                  className="line-clamp-2 block font-medium"
+                />
                 {e.horario?.trim() && (
-                  <span className="mt-0.5 block truncate text-[9px] font-normal tabular-nums opacity-85">
-                    {e.horario.trim()}
-                  </span>
+                  <TruncatedHoverText
+                    text={e.horario.trim()}
+                    className="mt-0.5 block truncate text-[9px] font-normal tabular-nums opacity-85"
+                  />
                 )}
               </button>
             );
@@ -936,7 +947,10 @@ function PautasCalendar({
                 className={`block w-full rounded border border-sky-400/55 bg-sky-100 px-1.5 py-1 text-left text-[10px] font-medium leading-snug text-sky-950 shadow-sm transition hover:bg-sky-200/80 hover:ring-2 hover:ring-sky-400/40 focus-visible:outline focus-visible:ring-2 focus-visible:ring-sky-500 ${canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"}`}
               >
                 <span className="block font-semibold">Nota</span>
-                <span className="line-clamp-2 block font-medium">{preview}</span>
+                <TruncatedHoverText
+                  text={preview}
+                  className="line-clamp-2 block font-medium"
+                />
               </button>
             );
           }
@@ -959,10 +973,14 @@ function PautasCalendar({
                 className={`block w-full rounded border border-orange-300 bg-orange-100 px-1.5 py-1 text-left text-[11px] font-medium leading-snug text-orange-900 shadow-sm transition hover:bg-orange-200/80 hover:ring-2 hover:ring-orange-400/40 focus-visible:outline focus-visible:ring-2 focus-visible:ring-orange-500 ${canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"}`}
               >
                 <span className="block font-semibold">Agenda</span>
-                <span className="line-clamp-2">{agendaTitulo(e)}</span>
-                <span className="mt-0.5 block truncate text-[10px] font-normal opacity-80">
-                  {agendaEditoria(e)}
-                </span>
+                <TruncatedHoverText
+                  text={agendaTitulo(e)}
+                  className="line-clamp-2"
+                />
+                <TruncatedHoverText
+                  text={agendaEditoria(e)}
+                  className="mt-0.5 block truncate text-[10px] font-normal opacity-80"
+                />
               </button>
             );
           }
@@ -1015,9 +1033,10 @@ function PautasCalendar({
               className={`${statusCalendarChipClass(p.status, p.demanda_multimidia)} w-full text-left ${canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"}`}
             >
               <span className="flex items-start justify-between gap-1">
-                <span className="line-clamp-2">
-                  {p.titulo_provisorio?.trim() || "Sem título"}
-                </span>
+                <TruncatedHoverText
+                  text={p.titulo_provisorio?.trim() || "Sem título"}
+                  className="min-w-0 flex-1 line-clamp-2"
+                />
                 {canManagePautaStatus && (
                   <span
                     aria-hidden
@@ -1028,12 +1047,14 @@ function PautasCalendar({
                   </span>
                 )}
               </span>
-              <span className="mt-0.5 block truncate text-[10px] font-normal opacity-80">
-                {reporterNome(p)}
-              </span>
-              <span className="mt-0.5 block truncate text-[10px] font-normal opacity-80">
-                {p.editoria?.trim() || "—"}
-              </span>
+              <TruncatedHoverText
+                text={reporterNome(p)}
+                className="mt-0.5 block truncate text-[10px] font-normal opacity-80"
+              />
+              <TruncatedHoverText
+                text={p.editoria?.trim() || "—"}
+                className="mt-0.5 block truncate text-[10px] font-normal opacity-80"
+              />
               {p.demanda_multimidia ? (
                 <span className="mt-0.5 block truncate text-[10px] font-semibold">
                   Multimídia
@@ -1333,7 +1354,15 @@ export function PautasDashboard({
     funcao: string | null;
     isSuperAdmin: boolean;
     isEditor: boolean;
-  } | null>(initialDashboard?.session ?? null);
+    ocultoLista: boolean;
+  } | null>(
+    initialDashboard?.session
+      ? {
+          ...initialDashboard.session,
+          ocultoLista: initialDashboard.session.ocultoLista ?? false,
+        }
+      : null
+  );
   const [listaRows, setListaRows] = useState<PautaRow[]>([]);
   const [listaTotal, setListaTotal] = useState(0);
   const [listaLoading, setListaLoading] = useState(false);
@@ -1508,6 +1537,7 @@ export function PautasDashboard({
         currentUserEmail: sessionCtx.email,
         currentUserRole: sessionCtx.funcao,
         pautaReporterId: p.reporter_id,
+        ocultoLista: sessionCtx.ocultoLista,
       });
     },
     [sessionCtx]
@@ -1521,6 +1551,7 @@ export function PautasDashboard({
         currentUserEmail: sessionCtx.email,
         currentUserRole: sessionCtx.funcao,
         entryUsuarioId: e.usuario_id,
+        ocultoLista: sessionCtx.ocultoLista,
       });
     },
     [sessionCtx]
@@ -1538,7 +1569,16 @@ export function PautasDashboard({
   );
 
   const canDragAgenda = useCallback(
-    (e: EscalaRow) => Boolean(sessionCtx && isAgendaTipo(e.tipo)),
+    (e: EscalaRow) => {
+      if (!sessionCtx || !isAgendaTipo(e.tipo)) return false;
+      return canManageAgendaEntry({
+        currentUserId: sessionCtx.userId,
+        currentUserEmail: sessionCtx.email,
+        currentUserRole: sessionCtx.funcao,
+        entryUsuarioId: e.usuario_id,
+        ocultoLista: sessionCtx.ocultoLista,
+      });
+    },
     [sessionCtx]
   );
 
@@ -1576,11 +1616,7 @@ export function PautasDashboard({
     [sessionCtx]
   );
 
-  const opcoesReportersFiltro = useMemo(() => {
-    if (privilegedSession) return opcoesReporters;
-    const nome = sessionCtx?.nome?.trim();
-    return nome ? [nome] : [];
-  }, [privilegedSession, opcoesReporters, sessionCtx?.nome]);
+  const opcoesReportersFiltro = opcoesReporters;
 
   const pautasPorDia = useMemo(() => {
     const m = new Map<string, PautaRow[]>();
@@ -1668,6 +1704,7 @@ export function PautasDashboard({
           funcao: string | null;
           isSuperAdmin: boolean;
           isEditor: boolean;
+          ocultoLista: boolean;
         };
       }
     | { ok: false; error: string }
@@ -1691,6 +1728,7 @@ export function PautasDashboard({
         funcao: res.session.funcao,
         isSuperAdmin: res.session.isSuperAdmin,
         isEditor: res.session.isEditor,
+        ocultoLista: res.session.ocultoLista,
       },
     };
   }, []);
@@ -1975,13 +2013,8 @@ export function PautasDashboard({
   }, [escalaQueryInput]);
 
   useEffect(() => {
-    if (!sessionCtx || privilegedSession) return;
-    const nome = sessionCtx.nome?.trim();
-    if (nome) setFiltroReporter(nome);
-  }, [sessionCtx, privilegedSession]);
-
-  useEffect(() => {
-    if (!isModalOpen || !sessionCtx || privilegedSession) return;
+    if (!isModalOpen || !sessionCtx) return;
+    if (privilegedSession && !sessionCtx.ocultoLista) return;
     setModalReporterId(sessionCtx.userId);
   }, [isModalOpen, sessionCtx, privilegedSession]);
 
@@ -2418,6 +2451,7 @@ export function PautasDashboard({
             currentUserEmail: sessionCtx.email,
             currentUserRole: sessionCtx.funcao,
             entryUsuarioId: row.usuario_id,
+            ocultoLista: sessionCtx.ocultoLista,
           })
         ) {
           setFeedbackErro(
@@ -2526,11 +2560,13 @@ export function PautasDashboard({
         setModalError("Informe o título.");
         return;
       }
-      if (privilegedSession && !modalReporterId.trim()) {
+      const assignOtherReporters =
+        privilegedSession && !sessionCtx?.ocultoLista;
+      if (assignOtherReporters && !modalReporterId.trim()) {
         setModalError("Selecione um repórter.");
         return;
       }
-      if (!privilegedSession && !sessionCtx?.userId) {
+      if (!sessionCtx?.userId) {
         setModalError("Sessão inválida. Atualize a página e tente novamente.");
         return;
       }
@@ -2544,9 +2580,9 @@ export function PautasDashboard({
         titulo_provisorio: titulo,
         fontes: modalResumo.trim() || null,
         deadline: selectedDate,
-        reporter_id: privilegedSession
+        reporter_id: assignOtherReporters
           ? modalReporterId.trim()
-          : sessionCtx!.userId,
+          : sessionCtx.userId,
         editoria: modalEditoria,
         status: modalStatus,
         arquivos_urls: [],
@@ -2588,12 +2624,9 @@ export function PautasDashboard({
           id="filtro-reporter"
           value={filtroReporter}
           onChange={(e) => setFiltroReporter(e.target.value)}
-          disabled={!privilegedSession}
-          className="w-full min-w-0 rounded-lg border border-slate-300 bg-white py-2.5 pl-3 pr-[10px] text-sm text-slate-900 shadow-sm transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:cursor-default disabled:bg-slate-50 md:w-56"
+          className="w-full min-w-0 rounded-lg border border-slate-300 bg-white py-2.5 pl-3 pr-[10px] text-sm text-slate-900 shadow-sm transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 md:w-56"
         >
-          {privilegedSession ? (
-            <option value="Todos">Todos os Jornalistas</option>
-          ) : null}
+          <option value="Todos">Todos os Jornalistas</option>
           {opcoesReportersFiltro.map((nome) => (
             <option key={nome} value={nome}>
               {nome}
@@ -3206,7 +3239,7 @@ export function PautasDashboard({
                       placeholder="Resumo ou notas rápidas"
                     />
                   </div>
-                  {privilegedSession ? (
+                  {privilegedSession && !sessionCtx?.ocultoLista ? (
                     <div>
                       <label
                         htmlFor="modal-pauta-reporter"

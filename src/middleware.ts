@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   SESSION_START_COOKIE,
   SESSION_WALL_MS,
+  encodeSessionStartCookie,
+  parseSessionStartCookie,
 } from "@/lib/session-constants";
 
 type MiddlewareUser = {
@@ -25,10 +27,14 @@ function loginUrl(request: NextRequest): URL {
   return redirectUrl;
 }
 
-/** Na Vercel (ou com AUTH_MIDDLEWARE_NETWORK=1) valida no Auth API. */
+/**
+ * Em produção (Vercel / NODE_ENV) ou com AUTH_MIDDLEWARE_NETWORK=1,
+ * valida no Auth API — não confiar só no decode local do JWT.
+ */
 function networkAuthEnabled(): boolean {
   return (
     process.env.VERCEL === "1" ||
+    process.env.NODE_ENV === "production" ||
     process.env.AUTH_MIDDLEWARE_NETWORK === "1"
   );
 }
@@ -272,15 +278,20 @@ export async function middleware(request: NextRequest) {
 
   let sessionStartTs: number | null = null;
   let sessionExpired = false;
+  let sessionUserMismatch = false;
   if (user) {
-    const startRaw = request.cookies.get(SESSION_START_COOKIE)?.value;
-    sessionStartTs =
-      startRaw && /^\d{10,}$/.test(startRaw) ? Number(startRaw) : null;
-    sessionExpired =
-      sessionStartTs != null &&
-      Date.now() - sessionStartTs > SESSION_WALL_MS;
+    const parsed = parseSessionStartCookie(
+      request.cookies.get(SESSION_START_COOKIE)?.value
+    );
+    if (parsed && parsed.userId !== user.id) {
+      sessionUserMismatch = true;
+    } else if (parsed) {
+      sessionStartTs = parsed.startedAtMs;
+      sessionExpired =
+        Date.now() - parsed.startedAtMs > SESSION_WALL_MS;
+    }
 
-    if (sessionExpired) {
+    if (sessionUserMismatch || sessionExpired) {
       if (isLogin) {
         const res = noStore(NextResponse.next({ request }));
         await signOutOnResponse(request, res, url, anon);
@@ -311,13 +322,17 @@ export async function middleware(request: NextRequest) {
   }
 
   if (user && sessionStartTs == null && !isLogin && isProtected) {
-    supabaseResponse.cookies.set(SESSION_START_COOKIE, String(Date.now()), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: Math.floor(SESSION_WALL_MS / 1000),
-    });
+    supabaseResponse.cookies.set(
+      SESSION_START_COOKIE,
+      encodeSessionStartCookie(user.id),
+      {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: Math.floor(SESSION_WALL_MS / 1000),
+      }
+    );
   }
 
   if (isPublicAuth) {

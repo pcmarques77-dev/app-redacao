@@ -29,6 +29,12 @@ export async function criarNovoUsuario(
   if (!actor.isSuperAdmin && !actor.isEditor) {
     return { success: false, error: "Acesso negado." };
   }
+  if (actor.ocultoLista) {
+    return {
+      success: false,
+      error: "Conta demo não pode criar usuários.",
+    };
+  }
 
   const admin = getServiceClient();
   if (!admin) {
@@ -43,6 +49,14 @@ export async function criarNovoUsuario(
   const emailRaw = String(formData.get("email") ?? "").trim().toLowerCase();
   const cargo = String(formData.get("cargo") ?? "").trim();
   const senha = String(formData.get("senha") ?? "").trim();
+  const ocultoRaw = String(formData.get("oculto_lista_jornalistas") ?? "")
+    .trim()
+    .toLowerCase();
+  const wantsOculto =
+    ocultoRaw === "1" ||
+    ocultoRaw === "true" ||
+    ocultoRaw === "on" ||
+    ocultoRaw === "yes";
 
   if (!nome) {
     return { success: false, error: "O nome é obrigatório." };
@@ -62,6 +76,13 @@ export async function criarNovoUsuario(
       error: "A senha deve ter pelo menos 6 caracteres.",
     };
   }
+  if (wantsOculto && !actor.isSuperAdmin) {
+    return {
+      success: false,
+      error: "Apenas o superadmin pode criar usuário oculto (demo).",
+    };
+  }
+  const ocultoLista = actor.isSuperAdmin && wantsOculto;
 
   const { data: created, error: authErr } = await admin.auth.admin.createUser({
     email: emailRaw,
@@ -90,6 +111,7 @@ export async function criarNovoUsuario(
       nome,
       email: emailRaw,
       funcao: cargo || null,
+      oculto_lista_jornalistas: ocultoLista,
     },
     { onConflict: "id" }
   );

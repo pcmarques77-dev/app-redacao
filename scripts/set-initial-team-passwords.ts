@@ -64,7 +64,7 @@ async function main() {
 
   const { data: rows, error } = await admin
     .from("usuarios")
-    .select("id, nome, email")
+    .select("id, nome, email, oculto_lista_jornalistas")
     .order("nome", { ascending: true });
 
   if (error) {
@@ -72,12 +72,23 @@ async function main() {
     process.exit(1);
   }
 
-  const all = (rows ?? []) as UsuarioRow[];
+  const all = (rows ?? []) as (UsuarioRow & {
+    oculto_lista_jornalistas?: boolean | null;
+  })[];
   const skipped = all.filter((u) =>
-    isExcludedFromBatchPasswordReset({ email: u.email, nome: u.nome })
+    isExcludedFromBatchPasswordReset({
+      email: u.email,
+      nome: u.nome,
+      oculto_lista_jornalistas: u.oculto_lista_jornalistas,
+    })
   );
   const targets = all.filter(
-    (u) => !isExcludedFromBatchPasswordReset({ email: u.email, nome: u.nome })
+    (u) =>
+      !isExcludedFromBatchPasswordReset({
+        email: u.email,
+        nome: u.nome,
+        oculto_lista_jornalistas: u.oculto_lista_jornalistas,
+      })
   );
 
   console.log(

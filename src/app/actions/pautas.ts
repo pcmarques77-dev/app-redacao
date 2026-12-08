@@ -18,12 +18,17 @@ import {
   type UpdatePautaPatch,
 } from "@/lib/pautas-shared";
 import {
+  canMutateAsPrivilegedEditor,
+  canUserEditOrDeletePauta,
+} from "@/lib/admin-acl";
+import {
   dashboardEscalaQueryRange,
   deadlineBoundsForRange,
   defaultDashboardQueryInput,
   type DashboardEscalaQueryInput,
 } from "@/lib/escala-query-range";
 import {
+  canViewerSeeAuthoredContent,
   filterUsuariosForSelects,
   reporterNomeVisivel,
 } from "@/lib/usuarios-select";
@@ -52,7 +57,17 @@ function getServiceClient() {
   });
 }
 
+/** Editor/superadmin “de verdade” — conta demo nunca muta terceiros. */
 function isPrivileged(actor: {
+  isSuperAdmin: boolean;
+  isEditor: boolean;
+  ocultoLista?: boolean;
+}): boolean {
+  return canMutateAsPrivilegedEditor(actor);
+}
+
+/** Acesso a ferramentas de Editor na UI (inclui conta demo com cargo Editor). */
+function isEditorTooling(actor: {
   isSuperAdmin: boolean;
   isEditor: boolean;
 }): boolean {
@@ -62,13 +77,37 @@ function isPrivileged(actor: {
 function canModifyRow(
   actor: {
     userId: string;
+    email: string;
+    funcao: string | null;
     isSuperAdmin: boolean;
     isEditor: boolean;
+    ocultoLista?: boolean;
   },
-  rowReporterId: string | null
+  rowReporterId: string | null,
+  authorIsOculto = false
 ): boolean {
-  if (isPrivileged(actor)) return true;
-  return (rowReporterId ?? "").trim() === actor.userId;
+  return canUserEditOrDeletePauta({
+    currentUserId: actor.userId,
+    currentUserEmail: actor.email,
+    currentUserRole: actor.funcao,
+    pautaReporterId: rowReporterId,
+    ocultoLista: actor.ocultoLista,
+    authorIsOculto,
+  });
+}
+
+async function loadReporterOcultoFlag(
+  admin: NonNullable<ReturnType<typeof getServiceClient>>,
+  reporterId: string | null
+): Promise<boolean> {
+  const rid = (reporterId ?? "").trim();
+  if (!rid) return false;
+  const { data } = await admin
+    .from("usuarios")
+    .select("oculto_lista_jornalistas")
+    .eq("id", rid)
+    .maybeSingle();
+  return data?.oculto_lista_jornalistas === true;
 }
 
 /** Sessão atual + função (para UI de pautas no cliente). */
@@ -81,6 +120,7 @@ export async function getPautaSessionAction(): Promise<
       funcao: string | null;
       isSuperAdmin: boolean;
       isEditor: boolean;
+      ocultoLista: boolean;
     }
   | { ok: false; error: string }
 > {
@@ -94,6 +134,7 @@ export async function getPautaSessionAction(): Promise<
     funcao: actor.funcao,
     isSuperAdmin: actor.isSuperAdmin,
     isEditor: actor.isEditor,
+    ocultoLista: actor.ocultoLista,
   };
 }
 
@@ -136,7 +177,10 @@ export async function listReportersForSessionAction(): Promise<
   return {
     ok: true,
     rows: filterUsuariosForSelects(
-      (data ?? []) as (ReporterOptionRow & { email?: string | null })[]
+      (data ?? []) as (ReporterOptionRow & {
+        email?: string | null;
+        oculto_lista_jornalistas?: boolean | null;
+      })[]
     ).map(({ id, nome }) => ({ id, nome })),
   };
 }
@@ -162,7 +206,7 @@ export async function listPautasDashboardAction(
   const { rangeStart, rangeEnd } = dashboardEscalaQueryRange(input);
   const bounds = deadlineBoundsForRange(rangeStart, rangeEnd);
 
-  let q = admin
+  const q = admin
     .from("pautas")
     .select(
       `
@@ -174,7 +218,7 @@ export async function listPautasDashboardAction(
         reporter_id,
         demanda_multimidia,
         tipos_multimidia,
-        reporter:usuarios!pautas_reporter_id_fkey(nome, email)
+        reporter:usuarios!pautas_reporter_id_fkey(nome, email, oculto_lista_jornalistas)
       `
     )
     .eq("hard_news", false)
@@ -182,31 +226,40 @@ export async function listPautasDashboardAction(
     .lt("deadline", bounds.lt)
     .order("deadline", { ascending: true, nullsFirst: false });
 
-  const privileged = actor.isSuperAdmin || actor.isEditor;
-  if (!privileged) {
-    q = q.eq("reporter_id", actor.userId);
-  }
   const { data, error } = await q;
   if (error) return { ok: false, error: error.message };
   const rows = ((data ?? []) as unknown as (PautaDashboardRow & {
-    reporter?: { nome: string | null; email?: string | null } | null;
-  })[]).map((row) => {
-    const rawStatus =
-      typeof row.status === "string" || row.status === null
-        ? row.status
-        : null;
-    const rawDm = (row as { demanda_multimidia?: unknown }).demanda_multimidia;
-    const tipos = coerceTiposMultimidia(
-      (row as { tipos_multimidia?: unknown }).tipos_multimidia
-    );
-    return {
-      ...row,
-      reporter: reporterNomeVisivel(row.reporter),
-      status: coercePautaStatus(rawStatus),
-      demanda_multimidia: rawDm === true || tipos.length > 0,
-      tipos_multimidia: tipos,
-    };
-  });
+    reporter?: {
+      nome: string | null;
+      email?: string | null;
+      oculto_lista_jornalistas?: boolean | null;
+    } | null;
+  })[])
+    .filter((row) =>
+      canViewerSeeAuthoredContent({
+        viewerUserId: actor.userId,
+        viewerIsSuperAdmin: actor.isSuperAdmin,
+        authorUserId: row.reporter_id,
+        authorIsOculto: row.reporter?.oculto_lista_jornalistas === true,
+      })
+    )
+    .map((row) => {
+      const rawStatus =
+        typeof row.status === "string" || row.status === null
+          ? row.status
+          : null;
+      const rawDm = (row as { demanda_multimidia?: unknown }).demanda_multimidia;
+      const tipos = coerceTiposMultimidia(
+        (row as { tipos_multimidia?: unknown }).tipos_multimidia
+      );
+      return {
+        ...row,
+        reporter: reporterNomeVisivel(row.reporter),
+        status: coercePautaStatus(rawStatus),
+        demanda_multimidia: rawDm === true || tipos.length > 0,
+        tipos_multimidia: tipos,
+      };
+    });
   return { ok: true, rows };
 }
 
@@ -225,7 +278,7 @@ export async function listHardNewsQueueAction(): Promise<
 > {
   const actor = await getAdminActor();
   if (!actor.ok) return { ok: false, error: actor.error };
-  if (!isPrivileged(actor)) {
+  if (!isEditorTooling(actor)) {
     return { ok: false, error: "Acesso restrito a editores." };
   }
 
@@ -247,7 +300,7 @@ export async function listHardNewsQueueAction(): Promise<
         status,
         reporter_id,
         data_criacao,
-        reporter:usuarios!pautas_reporter_id_fkey(nome, email)
+        reporter:usuarios!pautas_reporter_id_fkey(nome, email, oculto_lista_jornalistas)
       `
     )
     .eq("hard_news", true)
@@ -257,18 +310,31 @@ export async function listHardNewsQueueAction(): Promise<
   if (error) return { ok: false, error: error.message };
 
   const rows = ((data ?? []) as unknown as (HardNewsQueueRow & {
-    reporter?: { nome: string | null; email?: string | null } | null;
-  })[]).map((row) => {
-    const rawStatus =
-      typeof row.status === "string" || row.status === null
-        ? row.status
-        : null;
-    return {
-      ...row,
-      reporter: reporterNomeVisivel(row.reporter),
-      status: coercePautaStatus(rawStatus),
-    };
-  });
+    reporter?: {
+      nome: string | null;
+      email?: string | null;
+      oculto_lista_jornalistas?: boolean | null;
+    } | null;
+  })[])
+    .filter((row) =>
+      canViewerSeeAuthoredContent({
+        viewerUserId: actor.userId,
+        viewerIsSuperAdmin: actor.isSuperAdmin,
+        authorUserId: row.reporter_id,
+        authorIsOculto: row.reporter?.oculto_lista_jornalistas === true,
+      })
+    )
+    .map((row) => {
+      const rawStatus =
+        typeof row.status === "string" || row.status === null
+          ? row.status
+          : null;
+      return {
+        ...row,
+        reporter: reporterNomeVisivel(row.reporter),
+        status: coercePautaStatus(rawStatus),
+      };
+    });
 
   return { ok: true, rows };
 }
@@ -279,7 +345,7 @@ export async function createHardNewsAction(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const actor = await getAdminActor();
   if (!actor.ok) return { ok: false, error: actor.error };
-  if (!isPrivileged(actor)) {
+  if (!isEditorTooling(actor)) {
     return { ok: false, error: "Acesso restrito a editores." };
   }
 
@@ -295,8 +361,15 @@ export async function createHardNewsAction(
   const titulo = input.titulo_provisorio?.trim() ?? "";
   if (!titulo) return { ok: false, error: "Informe o título." };
 
-  const reporter_id = (input.reporter_id ?? "").trim();
+  const requested = (input.reporter_id ?? "").trim();
+  const reporter_id = actor.ocultoLista ? actor.userId : requested;
   if (!reporter_id) return { ok: false, error: "Selecione um repórter." };
+  if (actor.ocultoLista && requested && requested !== actor.userId) {
+    return {
+      ok: false,
+      error: "Conta demo só pode criar hard news em nome próprio.",
+    };
+  }
 
   const { error } = await admin.from("pautas").insert({
     titulo_provisorio: titulo,
@@ -321,7 +394,7 @@ export async function updateHardNewsAction(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const actor = await getAdminActor();
   if (!actor.ok) return { ok: false, error: actor.error };
-  if (!isPrivileged(actor)) {
+  if (!isEditorTooling(actor)) {
     return { ok: false, error: "Acesso restrito a editores." };
   }
 
@@ -339,7 +412,7 @@ export async function updateHardNewsAction(
 
   const { data: existing, error: selErr } = await admin
     .from("pautas")
-    .select("id, hard_news")
+    .select("id, hard_news, reporter_id")
     .eq("id", pautaId)
     .maybeSingle();
 
@@ -347,6 +420,19 @@ export async function updateHardNewsAction(
   if (!existing) return { ok: false, error: "Item não encontrado." };
   if (existing.hard_news !== true) {
     return { ok: false, error: "Este item não é hard news." };
+  }
+  const hnAuthorOculto = await loadReporterOcultoFlag(
+    admin,
+    existing.reporter_id as string | null
+  );
+  if (
+    !canModifyRow(
+      actor,
+      existing.reporter_id as string | null,
+      hnAuthorOculto
+    )
+  ) {
+    return { ok: false, error: PAUTA_ACCESS_DENIED };
   }
 
   const sanitized: Record<string, unknown> = {};
@@ -360,7 +446,13 @@ export async function updateHardNewsAction(
   if (patch.reporter_id !== undefined) {
     const rid = patch.reporter_id.trim();
     if (!rid) return { ok: false, error: "Selecione um repórter." };
-    sanitized.reporter_id = rid;
+    if (actor.ocultoLista && rid !== actor.userId) {
+      return {
+        ok: false,
+        error: "Conta demo não pode reatribuir hard news a outro usuário.",
+      };
+    }
+    sanitized.reporter_id = actor.ocultoLista ? actor.userId : rid;
   }
 
   if (Object.keys(sanitized).length === 0) {
@@ -383,7 +475,7 @@ export async function deleteHardNewsAction(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const actor = await getAdminActor();
   if (!actor.ok) return { ok: false, error: actor.error };
-  if (!isPrivileged(actor)) {
+  if (!isEditorTooling(actor)) {
     return { ok: false, error: "Acesso restrito a editores." };
   }
 
@@ -401,7 +493,7 @@ export async function deleteHardNewsAction(
 
   const { data: existing, error: selErr } = await admin
     .from("pautas")
-    .select("id, hard_news")
+    .select("id, hard_news, reporter_id")
     .eq("id", pautaId)
     .maybeSingle();
 
@@ -409,6 +501,19 @@ export async function deleteHardNewsAction(
   if (!existing) return { ok: false, error: "Item não encontrado." };
   if (existing.hard_news !== true) {
     return { ok: false, error: "Este item não é hard news." };
+  }
+  const delAuthorOculto = await loadReporterOcultoFlag(
+    admin,
+    existing.reporter_id as string | null
+  );
+  if (
+    !canModifyRow(
+      actor,
+      existing.reporter_id as string | null,
+      delAuthorOculto
+    )
+  ) {
+    return { ok: false, error: PAUTA_ACCESS_DENIED };
   }
 
   const { error: delErr } = await admin
@@ -419,6 +524,98 @@ export async function deleteHardNewsAction(
 
   if (delErr) return { ok: false, error: delErr.message };
   return { ok: true };
+}
+
+/** Detalhe de pauta com isolamento de sandbox (usuário oculto). */
+export async function getPautaDetailAction(
+  id: string
+): Promise<
+  | {
+      ok: true;
+      row: {
+        titulo_provisorio: string | null;
+        fontes: string | null;
+        editoria: string | null;
+        deadline: string | null;
+        reporter_id: string | null;
+        status: string | null;
+        demanda_multimidia: boolean;
+        tipos_multimidia: string[];
+      };
+    }
+  | { ok: false; error: string }
+> {
+  const actor = await getAdminActor();
+  if (!actor.ok) return { ok: false, error: actor.error };
+
+  const admin = getServiceClient();
+  if (!admin) {
+    return {
+      ok: false,
+      error:
+        "Configure SUPABASE_SERVICE_ROLE_KEY no servidor para esta operação.",
+    };
+  }
+
+  const pautaId = id?.trim();
+  if (!pautaId) return { ok: false, error: "ID da pauta inválido." };
+
+  const { data, error } = await admin
+    .from("pautas")
+    .select(
+      `
+        titulo_provisorio,
+        fontes,
+        editoria,
+        deadline,
+        reporter_id,
+        status,
+        demanda_multimidia,
+        tipos_multimidia,
+        reporter:usuarios!pautas_reporter_id_fkey(oculto_lista_jornalistas)
+      `
+    )
+    .eq("id", pautaId)
+    .maybeSingle();
+
+  if (error) return { ok: false, error: error.message };
+  if (!data) return { ok: false, error: "Pauta não encontrada." };
+
+  const reporter = (
+    data as {
+      reporter?: { oculto_lista_jornalistas?: boolean | null } | null;
+    }
+  ).reporter;
+  if (
+    !canViewerSeeAuthoredContent({
+      viewerUserId: actor.userId,
+      viewerIsSuperAdmin: actor.isSuperAdmin,
+      authorUserId: (data as { reporter_id?: string | null }).reporter_id,
+      authorIsOculto: reporter?.oculto_lista_jornalistas === true,
+    })
+  ) {
+    return { ok: false, error: "Pauta não encontrada." };
+  }
+
+  return {
+    ok: true,
+    row: {
+      titulo_provisorio:
+        (data as { titulo_provisorio?: string | null }).titulo_provisorio ??
+        null,
+      fontes: (data as { fontes?: string | null }).fontes ?? null,
+      editoria: (data as { editoria?: string | null }).editoria ?? null,
+      deadline: (data as { deadline?: string | null }).deadline ?? null,
+      reporter_id: (data as { reporter_id?: string | null }).reporter_id ?? null,
+      status: (data as { status?: string | null }).status ?? null,
+      demanda_multimidia:
+        (data as { demanda_multimidia?: boolean | null }).demanda_multimidia ===
+        true,
+      tipos_multimidia: coerceTiposMultimidia(
+        (data as { tipos_multimidia?: unknown }).tipos_multimidia
+      ),
+    },
+  };
 }
 
 export async function createPautaAction(
@@ -477,7 +674,7 @@ export async function createPautaAction(
 
   if (error) return { ok: false, error: error.message };
 
-  if (demanda.demanda_multimidia) {
+  if (demanda.demanda_multimidia && !actor.ocultoLista) {
     const { data: repRow } = await admin
       .from("usuarios")
       .select("nome, email")
@@ -523,7 +720,11 @@ export async function updatePautaAction(
   if (selErr) return { ok: false, error: selErr.message };
   if (!existing) return { ok: false, error: "Pauta não encontrada." };
 
-  if (!canModifyRow(actor, existing.reporter_id as string | null)) {
+  const authorIsOculto = await loadReporterOcultoFlag(
+    admin,
+    existing.reporter_id as string | null
+  );
+  if (!canModifyRow(actor, existing.reporter_id as string | null, authorIsOculto)) {
     return { ok: false, error: PAUTA_ACCESS_DENIED };
   }
 
@@ -583,7 +784,7 @@ export async function updatePautaAction(
 
   if (upErr) return { ok: false, error: upErr.message };
 
-  if (sanitized.demanda_multimidia === true) {
+  if (sanitized.demanda_multimidia === true && !actor.ocultoLista) {
     const { data: pRow } = await admin
       .from("pautas")
       .select(
@@ -635,7 +836,9 @@ export async function deletePautasAction(
 
   const { data: rows, error: selErr } = await admin
     .from("pautas")
-    .select("id, reporter_id")
+    .select(
+      "id, reporter_id, reporter:usuarios!pautas_reporter_id_fkey(oculto_lista_jornalistas)"
+    )
     .in("id", cleanIds);
 
   if (selErr) return { ok: false, error: selErr.message };
@@ -646,7 +849,15 @@ export async function deletePautasAction(
   }
 
   for (const row of found) {
-    if (!canModifyRow(actor, row.reporter_id as string | null)) {
+    const authorIsOculto =
+      (
+        row as {
+          reporter?: { oculto_lista_jornalistas?: boolean | null } | null;
+        }
+      ).reporter?.oculto_lista_jornalistas === true;
+    if (
+      !canModifyRow(actor, row.reporter_id as string | null, authorIsOculto)
+    ) {
       return { ok: false, error: PAUTA_ACCESS_DENIED };
     }
   }

@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getAdminActor } from "@/app/actions/admin";
 import {
+  canManageAgendaEntry,
   canManageNotaPessoal,
   canManageStreamyardEntry,
+  isSuperAdminEmail,
 } from "@/lib/admin-acl";
 import {
   ESCALA_TIPO_AGENDA,
@@ -30,7 +32,7 @@ import {
   type DashboardEscalaQueryInput,
 } from "@/lib/escala-query-range";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { isHiddenOperationalUsuario } from "@/lib/usuarios-select";
+import { canViewerSeeAuthoredContent } from "@/lib/usuarios-select";
 
 const ESCALA_ACCESS_DENIED =
   "Acesso negado. Apenas editores podem gerenciar a escala.";
@@ -70,8 +72,19 @@ const ESCALA_DASHBOARD_SELECT = `
         data_fim,
         coordenador,
         horario,
-        usuarios ( nome, email )
+        usuarios ( nome, email, oculto_lista_jornalistas )
       `;
+
+type EscalaViewer = {
+  userId: string;
+  isSuperAdmin: boolean;
+};
+
+type EscalaUsuarioJoin = {
+  nome: string | null;
+  email?: string | null;
+  oculto_lista_jornalistas?: boolean | null;
+} | null;
 
 /**
  * Remove notas de outros usuários antes de enviar ao cliente.
@@ -89,31 +102,35 @@ function filterNotasForViewer(
 }
 
 /**
- * Tira a conta master (e contas de teste) dos cards que mostram o jornalista.
- * Feriado permanece, sem o nome. Agenda e notas não exibem o usuário.
+ * Isola sandbox de usuários ocultos; esconde cards de pessoa da conta master.
  */
-function hideOperationalUsuarioOnEscalas(
-  rows: EscalaDashboardRow[]
+function applyUsuarioVisibilityOnEscalas(
+  rows: EscalaDashboardRow[],
+  viewer: EscalaViewer
 ): EscalaDashboardRow[] {
   const out: EscalaDashboardRow[] = [];
   for (const row of rows) {
-    const usuario = row.usuarios as {
-      nome: string | null;
-      email?: string | null;
-    } | null;
-    const hidden = isHiddenOperationalUsuario({
-      nome: usuario?.nome,
-      email: usuario?.email,
-    });
+    const usuario = row.usuarios as EscalaUsuarioJoin;
+    const authorIsOculto = usuario?.oculto_lista_jornalistas === true;
+    if (
+      !canViewerSeeAuthoredContent({
+        viewerUserId: viewer.userId,
+        viewerIsSuperAdmin: viewer.isSuperAdmin,
+        authorUserId: row.usuario_id,
+        authorIsOculto,
+      })
+    ) {
+      continue;
+    }
+
     const key = normalizeEscalaTipoKey(row.tipo);
     const personCard =
       key === "plantao" || key === "ferias" || key === "streamyard";
-    if (hidden && personCard) continue;
+    if (isSuperAdminEmail(usuario?.email) && personCard) continue;
+
     out.push({
       ...row,
-      usuarios: usuario
-        ? { nome: hidden ? null : (usuario.nome ?? null) }
-        : null,
+      usuarios: usuario ? { nome: usuario.nome ?? null } : null,
     });
   }
   return out;
@@ -124,7 +141,7 @@ export async function queryEscalasOverlappingRange(
   admin: SupabaseClient,
   rangeStart: string,
   rangeEnd: string,
-  viewerUserId: string
+  viewer: EscalaViewer
 ): Promise<
   | { ok: true; rows: EscalaDashboardRow[] }
   | { ok: false; error: string }
@@ -156,13 +173,14 @@ export async function queryEscalasOverlappingRange(
   ingest(inRange);
   ingest(crossesIn);
 
-  const rows = hideOperationalUsuarioOnEscalas(
+  const rows = applyUsuarioVisibilityOnEscalas(
     filterNotasForViewer(
       [...map.values()].sort((a, b) =>
         (a.data_inicio ?? "").localeCompare(b.data_inicio ?? "")
       ),
-      viewerUserId
-    )
+      viewer.userId
+    ),
+    viewer
   );
 
   return { ok: true, rows };
@@ -195,20 +213,37 @@ export async function listEscalasForDashboardAction(
     };
   }
 
+  const actor = await getAdminActor();
+  if (!actor.ok) return { ok: false, error: actor.error };
+
   const { rangeStart, rangeEnd } = dashboardEscalaQueryRange(input);
-  return queryEscalasOverlappingRange(admin, rangeStart, rangeEnd, user.id);
+  return queryEscalasOverlappingRange(admin, rangeStart, rangeEnd, {
+    userId: actor.userId,
+    isSuperAdmin: actor.isSuperAdmin,
+  });
 }
 
 /** Permissão de escala via service role — evita falso negativo com RLS em `usuarios`. */
 async function assertCanManageEscala(): Promise<
-  { ok: true; userId: string } | { ok: false; error: string }
+  | {
+      ok: true;
+      userId: string;
+      isSuperAdmin: boolean;
+      ocultoLista: boolean;
+    }
+  | { ok: false; error: string }
 > {
   const actor = await getAdminActor();
   if (!actor.ok) return { ok: false, error: actor.error };
   if (!actor.isSuperAdmin && !actor.isEditor) {
     return { ok: false, error: ESCALA_ACCESS_DENIED };
   }
-  return { ok: true, userId: actor.userId };
+  return {
+    ok: true,
+    userId: actor.userId,
+    isSuperAdmin: actor.isSuperAdmin,
+    ocultoLista: actor.ocultoLista,
+  };
 }
 
 /**
@@ -244,7 +279,10 @@ export async function listEscalasOverlappingMonthPlannerAction(
   }
 
   const { rangeStart, rangeEnd } = plannerQueryRangeYm(year, monthIndex);
-  return queryEscalasOverlappingRange(admin, rangeStart, rangeEnd, gate.userId);
+  return queryEscalasOverlappingRange(admin, rangeStart, rangeEnd, {
+    userId: gate.userId,
+    isSuperAdmin: gate.isSuperAdmin,
+  });
 }
 
 /** Adiciona um plantão na data. Permite vários por dia; evita repetir o mesmo jornalista no mesmo dia. */
@@ -261,6 +299,14 @@ export async function savePlantaoForDateAction(
   const gate = await assertCanManageEscala();
   if (!gate.ok) return gate;
 
+  if (gate.ocultoLista && trimmedUser !== gate.userId) {
+    return {
+      ok: false,
+      error: "Conta demo só pode criar plantão em nome próprio.",
+    };
+  }
+  const effectiveUser = gate.ocultoLista ? gate.userId : trimmedUser;
+
   const admin = getServiceClient();
   if (!admin) {
     return {
@@ -275,7 +321,7 @@ export async function savePlantaoForDateAction(
     .select("id")
     .eq("tipo", ESCALA_TIPO_PLANTAO)
     .eq("data_inicio", trimmedDate)
-    .eq("usuario_id", trimmedUser)
+    .eq("usuario_id", effectiveUser)
     .limit(1);
 
   if (dupErr) return { ok: false, error: dupErr.message };
@@ -288,7 +334,7 @@ export async function savePlantaoForDateAction(
 
   const payload = {
     tipo: ESCALA_TIPO_PLANTAO,
-    usuario_id: trimmedUser,
+    usuario_id: effectiveUser,
     data_inicio: trimmedDate,
     data_fim: null,
     coordenador: null,
@@ -336,6 +382,15 @@ export async function movePlantaoToDateAction(
   if (fetchErr) return { ok: false, error: fetchErr.message };
   if (!row || (row.tipo ?? "").trim() !== ESCALA_TIPO_PLANTAO) {
     return { ok: false, error: "Plantão não encontrado." };
+  }
+  if (
+    gate.ocultoLista &&
+    (row.usuario_id ?? "").trim() !== gate.userId
+  ) {
+    return {
+      ok: false,
+      error: "Conta demo só pode alterar o próprio plantão.",
+    };
   }
 
   const uid = row.usuario_id?.trim();
@@ -399,11 +454,15 @@ export async function clearPlantoesForDateAction(
     };
   }
 
-  const { error } = await admin
+  let del = admin
     .from("escalas")
     .delete()
     .eq("tipo", ESCALA_TIPO_PLANTAO)
     .eq("data_inicio", trimmedDate);
+  if (gate.ocultoLista) {
+    del = del.eq("usuario_id", gate.userId);
+  }
+  const { error } = await del;
 
   if (error) return { ok: false, error: error.message };
 
@@ -435,7 +494,7 @@ export async function deleteEscala(
 
   const { data: existing, error: fetchErr } = await admin
     .from("escalas")
-    .select("id, tipo")
+    .select("id, tipo, usuario_id")
     .eq("id", trimmed)
     .maybeSingle();
 
@@ -450,6 +509,15 @@ export async function deleteEscala(
     return {
       ok: false,
       error: "Use o formulário Agenda para editar ou excluir este evento.",
+    };
+  }
+  if (
+    gate.ocultoLista &&
+    (existing.usuario_id ?? "").trim() !== gate.userId
+  ) {
+    return {
+      ok: false,
+      error: "Conta demo só pode excluir as próprias entradas.",
     };
   }
 
@@ -481,6 +549,10 @@ export async function saveEscalaAction(
     };
   }
 
+  if (gate.ocultoLista) {
+    row = { ...row, usuario_id: gate.userId };
+  }
+
   const admin = getServiceClient();
   if (!admin) {
     return {
@@ -494,10 +566,20 @@ export async function saveEscalaAction(
   if (id) {
     const { data: existing, error: fetchErr } = await admin
       .from("escalas")
-      .select("id, tipo")
+      .select("id, tipo, usuario_id")
       .eq("id", id)
       .maybeSingle();
     if (fetchErr) return { ok: false, error: fetchErr.message };
+    if (
+      gate.ocultoLista &&
+      existing &&
+      (existing.usuario_id ?? "").trim() !== gate.userId
+    ) {
+      return {
+        ok: false,
+        error: "Conta demo só pode editar as próprias entradas.",
+      };
+    }
     if (existing && isNotasTipo(existing.tipo)) {
       return { ok: false, error: NOTA_ACCESS_DENIED };
     }
@@ -528,6 +610,7 @@ function assertCanManageStreamyardUsuario(
     funcao: string | null;
     isSuperAdmin: boolean;
     isEditor: boolean;
+    ocultoLista: boolean;
   },
   targetUsuarioId: string
 ): { ok: true } | { ok: false; error: string } {
@@ -537,6 +620,7 @@ function assertCanManageStreamyardUsuario(
       currentUserEmail: actor.email,
       currentUserRole: actor.funcao,
       entryUsuarioId: targetUsuarioId,
+      ocultoLista: actor.ocultoLista,
     })
   ) {
     return { ok: false, error: STREAMYARD_ACCESS_DENIED };
@@ -1035,13 +1119,33 @@ export async function saveAgendaAction(
   if (id) {
     const { data: existing, error: fetchErr } = await admin
       .from("escalas")
-      .select("id, tipo")
+      .select(
+        "id, tipo, usuario_id, usuarios ( oculto_lista_jornalistas )"
+      )
       .eq("id", id)
       .maybeSingle();
 
     if (fetchErr) return { ok: false, error: fetchErr.message };
     if (!existing || !isAgendaTipo(existing.tipo)) {
       return { ok: false, error: "Evento de agenda não encontrado." };
+    }
+    const authorIsOculto =
+      (
+        existing as {
+          usuarios?: { oculto_lista_jornalistas?: boolean | null } | null;
+        }
+      ).usuarios?.oculto_lista_jornalistas === true;
+    if (
+      !canManageAgendaEntry({
+        currentUserId: actor.userId,
+        currentUserEmail: actor.email,
+        currentUserRole: actor.funcao,
+        entryUsuarioId: existing.usuario_id as string | null,
+        ocultoLista: actor.ocultoLista,
+        authorIsOculto,
+      })
+    ) {
+      return { ok: false, error: "Você não pode editar este evento de agenda." };
     }
   }
 
@@ -1088,13 +1192,34 @@ export async function deleteAgendaAction(
 
   const { data: existing, error: fetchErr } = await admin
     .from("escalas")
-    .select("id, tipo")
+    .select(
+      "id, tipo, usuario_id, usuarios ( oculto_lista_jornalistas )"
+    )
     .eq("id", trimmed)
     .maybeSingle();
 
   if (fetchErr) return { ok: false, error: fetchErr.message };
   if (!existing || !isAgendaTipo(existing.tipo)) {
     return { ok: false, error: "Evento de agenda não encontrado." };
+  }
+
+  const authorIsOculto =
+    (
+      existing as {
+        usuarios?: { oculto_lista_jornalistas?: boolean | null } | null;
+      }
+    ).usuarios?.oculto_lista_jornalistas === true;
+  if (
+    !canManageAgendaEntry({
+      currentUserId: actor.userId,
+      currentUserEmail: actor.email,
+      currentUserRole: actor.funcao,
+      entryUsuarioId: existing.usuario_id as string | null,
+      ocultoLista: actor.ocultoLista,
+      authorIsOculto,
+    })
+  ) {
+    return { ok: false, error: "Você não pode excluir este evento de agenda." };
   }
 
   const { error } = await admin.from("escalas").delete().eq("id", trimmed);
@@ -1129,13 +1254,34 @@ export async function moveAgendaToDateAction(
 
   const { data: row, error: fetchErr } = await admin
     .from("escalas")
-    .select("id, tipo, data_inicio")
+    .select(
+      "id, tipo, data_inicio, usuario_id, usuarios ( oculto_lista_jornalistas )"
+    )
     .eq("id", id)
     .maybeSingle();
 
   if (fetchErr) return { ok: false, error: fetchErr.message };
   if (!row || !isAgendaTipo(row.tipo)) {
     return { ok: false, error: "Evento de agenda não encontrado." };
+  }
+
+  const authorIsOculto =
+    (
+      row as {
+        usuarios?: { oculto_lista_jornalistas?: boolean | null } | null;
+      }
+    ).usuarios?.oculto_lista_jornalistas === true;
+  if (
+    !canManageAgendaEntry({
+      currentUserId: actor.userId,
+      currentUserEmail: actor.email,
+      currentUserRole: actor.funcao,
+      entryUsuarioId: row.usuario_id as string | null,
+      ocultoLista: actor.ocultoLista,
+      authorIsOculto,
+    })
+  ) {
+    return { ok: false, error: "Você não pode mover este evento de agenda." };
   }
 
   const fromDate = row.data_inicio?.trim();

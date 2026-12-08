@@ -54,6 +54,7 @@ export default function AdminNovoUsuarioPage() {
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [isSuperUi, setIsSuperUi] = useState(false);
 
   useEffect(() => {
     const supabase = createBrowserClient();
@@ -66,13 +67,20 @@ export default function AdminNovoUsuarioPage() {
         return;
       }
       const email = (user.email ?? "").trim().toLowerCase();
-      if (isSuperAdminEmail(email)) return;
+      if (isSuperAdminEmail(email)) {
+        setIsSuperUi(true);
+        return;
+      }
 
       const { data: row } = await supabase
         .from("usuarios")
-        .select("funcao")
+        .select("funcao, oculto_lista_jornalistas")
         .eq("id", user.id)
         .maybeSingle();
+      if (row?.oculto_lista_jornalistas === true) {
+        router.replace("/admin");
+        return;
+      }
       const funcao = row?.funcao?.trim() ?? "";
       if (!isEditorRole(funcao)) {
         router.replace("/admin");
@@ -101,7 +109,7 @@ export default function AdminNovoUsuarioPage() {
 
   return (
     <div className="min-h-screen bg-slate-100/80">
-      <div className="mx-auto max-w-page px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-lg px-4 py-8 sm:px-6">
         <header className="mb-8 flex flex-col gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
@@ -209,6 +217,26 @@ export default function AdminNovoUsuarioPage() {
                 </button>
               </div>
             </div>
+
+            {isSuperUi ? (
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+                <label className="flex items-start gap-3 text-sm text-slate-800">
+                  <input
+                    type="checkbox"
+                    name="oculto_lista_jornalistas"
+                    value="1"
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-500"
+                  />
+                  <span>
+                    <span className="font-medium">Usuário oculto (demo)</span>
+                    <span className="mt-0.5 block text-xs text-slate-600">
+                      Não aparece nas listas da redação. O que criar só fica
+                      visível para ele e para o superadmin.
+                    </span>
+                  </span>
+                </label>
+              </div>
+            ) : null}
 
             <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
               <p className="font-medium text-blue-950">Primeiro acesso</p>

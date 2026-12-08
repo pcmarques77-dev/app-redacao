@@ -9,13 +9,10 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import {
-  createBrowserClient,
-  ensureSupabaseAuthReady,
-} from "@/lib/supabase/client";
 import { canUserEditOrDeletePauta } from "@/lib/admin-acl";
 import {
   deletePautasAction,
+  getPautaDetailAction,
   getPautaSessionAction,
   listReportersForSessionAction,
   updatePautaAction,
@@ -62,6 +59,7 @@ export default function EditarPauta() {
     userId: string;
     email: string;
     funcao: string | null;
+    ocultoLista: boolean;
   } | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
   const [rowReporterId, setRowReporterId] = useState<string | null>(null);
@@ -74,6 +72,7 @@ export default function EditarPauta() {
           userId: r.userId,
           email: r.email,
           funcao: r.funcao,
+          ocultoLista: r.ocultoLista,
         });
       } else {
         setSessionCtx(null);
@@ -88,6 +87,7 @@ export default function EditarPauta() {
       currentUserEmail: sessionCtx.email,
       currentUserRole: sessionCtx.funcao,
       pautaReporterId: rowReporterId,
+      ocultoLista: sessionCtx.ocultoLista,
     });
   }, [sessionCtx, rowReporterId]);
 
@@ -109,28 +109,9 @@ export default function EditarPauta() {
         return;
       }
 
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!url?.trim() || !key?.trim()) {
-        setErroCarregamento(
-          "Configure NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY no arquivo .env.local."
-        );
-        setLoading(false);
-        return;
-      }
-
-      const supabase = createBrowserClient();
-      await ensureSupabaseAuthReady(supabase);
-
       const [repResult, pautaRes] = await Promise.all([
         listReportersForSessionAction(),
-        supabase
-          .from("pautas")
-          .select(
-            "titulo_provisorio, editoria, deadline, reporter_id, status, demanda_multimidia, tipos_multimidia"
-          )
-          .eq("id", id)
-          .maybeSingle(),
+        getPautaDetailAction(id),
       ]);
 
       if (cancelled) return;
@@ -141,27 +122,15 @@ export default function EditarPauta() {
         return;
       }
 
-      if (pautaRes.error) {
-        setErroCarregamento(pautaRes.error.message || "Não foi possível carregar a pauta.");
+      if (!pautaRes.ok) {
+        setErroCarregamento(
+          pautaRes.error || "Não foi possível carregar a pauta."
+        );
         setLoading(false);
         return;
       }
 
-      if (!pautaRes.data) {
-        setErroCarregamento("Pauta não encontrada.");
-        setLoading(false);
-        return;
-      }
-
-      const row = pautaRes.data as {
-        titulo_provisorio: string | null;
-        editoria: string | null;
-        deadline: string | null;
-        reporter_id: string | null;
-        status: string | null;
-        demanda_multimidia: boolean | null;
-        tipos_multimidia: string[] | null;
-      };
+      const row = pautaRes.row;
 
       const tipos = coerceTiposMultimidia(row.tipos_multimidia);
       setReporters((repResult.rows as ReporterOption[]) ?? []);
@@ -200,6 +169,7 @@ export default function EditarPauta() {
           currentUserEmail: sessionCtx.email,
           currentUserRole: sessionCtx.funcao,
           pautaReporterId: rowReporterId,
+          ocultoLista: sessionCtx.ocultoLista,
         })
       ) {
         setErroForm(PAUTA_ACCESS_DENIED);
@@ -286,6 +256,7 @@ export default function EditarPauta() {
         currentUserEmail: sessionCtx.email,
         currentUserRole: sessionCtx.funcao,
         pautaReporterId: rowReporterId,
+        ocultoLista: sessionCtx.ocultoLista,
       })
     ) {
       setErroForm(PAUTA_ACCESS_DENIED);

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import {
   SESSION_START_COOKIE,
   SESSION_WALL_MS,
+  encodeSessionStartCookie,
 } from "@/lib/session-constants";
 
 export async function POST() {
@@ -40,7 +41,7 @@ export async function POST() {
   }
 
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(SESSION_START_COOKIE, String(Date.now()), {
+  res.cookies.set(SESSION_START_COOKIE, encodeSessionStartCookie(user.id), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

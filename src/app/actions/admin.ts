@@ -24,6 +24,7 @@ export type AdminActor =
       funcao: string | null;
       isSuperAdmin: boolean;
       isEditor: boolean;
+      ocultoLista: boolean;
     }
   | { ok: false; error: string };
 
@@ -64,7 +65,7 @@ const loadAdminActor = cache(async (): Promise<AdminActor> => {
 
   const { data: row, error } = await admin
     .from("usuarios")
-    .select("funcao, nome")
+    .select("funcao, nome, oculto_lista_jornalistas")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -75,7 +76,11 @@ const loadAdminActor = cache(async (): Promise<AdminActor> => {
   const isSuperAdmin = isSuperAdminEmail(email);
 
   // Super admin pode existir só no Auth; garante linha em `usuarios` para FKs (ex.: notas).
-  let profile = row;
+  let profile = row as {
+    funcao: string | null;
+    nome: string | null;
+    oculto_lista_jornalistas?: boolean | null;
+  } | null;
   if (!profile && isSuperAdmin) {
     const nomeMeta =
       typeof user.user_metadata?.nome === "string"
@@ -87,17 +92,23 @@ const loadAdminActor = cache(async (): Promise<AdminActor> => {
         nome: nomeMeta || "Editor",
         email,
         funcao: "Editor",
+        oculto_lista_jornalistas: false,
       },
       { onConflict: "id" }
     );
     if (upsertErr) {
       return { ok: false, error: upsertErr.message };
     }
-    profile = { funcao: "Editor", nome: nomeMeta || "Editor" };
+    profile = {
+      funcao: "Editor",
+      nome: nomeMeta || "Editor",
+      oculto_lista_jornalistas: false,
+    };
   }
 
   const funcaoRaw = profile?.funcao?.trim() ?? null;
   const isEditor = isEditorRole(funcaoRaw);
+  const ocultoLista = profile?.oculto_lista_jornalistas === true;
 
   return {
     ok: true,
@@ -107,6 +118,7 @@ const loadAdminActor = cache(async (): Promise<AdminActor> => {
     funcao: funcaoRaw,
     isSuperAdmin,
     isEditor,
+    ocultoLista,
   };
 });
 
@@ -121,6 +133,7 @@ export type SessionPrivileges = {
   funcao: string | null;
   isSuperAdmin: boolean;
   isEditor: boolean;
+  ocultoLista: boolean;
   canManageEscala: boolean;
 };
 
@@ -143,6 +156,7 @@ export async function getSessionPrivilegesAction(): Promise<
       funcao: actor.funcao,
       isSuperAdmin: actor.isSuperAdmin,
       isEditor: actor.isEditor,
+      ocultoLista: actor.ocultoLista,
       canManageEscala: canManage,
     },
   };
@@ -181,12 +195,19 @@ export async function listUsuariosTableAction(): Promise<
 
   const rows = ((data ?? []) as (Omit<UsuarioTableRow, "oculto_lista_jornalistas"> & {
     oculto_lista_jornalistas?: boolean | null;
-  })[]).map((row) => ({
-    ...row,
-    oculto_lista_jornalistas: row.oculto_lista_jornalistas === true,
-  })).filter(
-    (row) => !isSuperAdminEmail(row.email)
-  );
+  })[])
+    .map((row) => ({
+      ...row,
+      oculto_lista_jornalistas: row.oculto_lista_jornalistas === true,
+    }))
+    .filter((row) => !isSuperAdminEmail(row.email))
+    // Contas ocultas: só superadmin/Editor gerenciam (Editors precisam vê-las para o toggle).
+    .filter(
+      (row) =>
+        actor.isSuperAdmin ||
+        actor.isEditor ||
+        !row.oculto_lista_jornalistas
+    );
 
   return { ok: true, rows };
 }
@@ -201,6 +222,9 @@ export async function createUsuariosRowAction(payload: {
   if (!actor.ok) return { ok: false, error: actor.error };
   if (!actor.isSuperAdmin && !actor.isEditor) {
     return { ok: false, error: "Acesso negado." };
+  }
+  if (actor.ocultoLista) {
+    return { ok: false, error: "Conta demo não pode criar usuários." };
   }
 
   const nome = payload.nome.trim();
@@ -342,7 +366,7 @@ export async function updateUsuariosRowAction(
   } else {
     const { data: existing, error: fetchErr } = await admin
       .from("usuarios")
-      .select("email, funcao, data_criacao")
+      .select("email, funcao, data_criacao, oculto_lista_jornalistas")
       .eq("id", id)
       .maybeSingle();
 
@@ -410,6 +434,19 @@ export async function deleteUsuariosRowAction(
       ok: false,
       error:
         "Configure SUPABASE_SERVICE_ROLE_KEY no servidor para excluir registros.",
+    };
+  }
+
+  // `pautas.reporter_id` é NO ACTION: precisa limpar antes de apagar o usuário.
+  // Escalas já usam ON DELETE CASCADE.
+  const { error: pautasDelErr } = await admin
+    .from("pautas")
+    .delete()
+    .eq("reporter_id", rowId);
+  if (pautasDelErr) {
+    return {
+      ok: false,
+      error: `Não foi possível remover as pautas do usuário: ${pautasDelErr.message}`,
     };
   }
 

@@ -18,6 +18,8 @@ export function isEditorRole(funcao: string | null | undefined): boolean {
 export function canManageEscala(args: {
   email: string | null | undefined;
   funcao: string | null | undefined;
+  /** Conta demo: vê ferramentas, mas mutações de terceiros são bloqueadas nas actions. */
+  ocultoLista?: boolean;
 }): boolean {
   return isSuperAdminEmail(args.email) || isEditorRole(args.funcao);
 }
@@ -25,12 +27,14 @@ export function canManageEscala(args: {
 /**
  * Preferir flags do servidor (`getAdminActor` / `loadDashboardAction`).
  * Evita falso negativo quando o cliente não lê `usuarios.funcao` (RLS).
+ * Conta demo (oculto) com cargo Editor continua privilegiada na UI.
  */
 export function hasPrivilegedEditorAccess(args: {
   isSuperAdmin?: boolean;
   isEditor?: boolean;
   email?: string | null | undefined;
   funcao?: string | null | undefined;
+  ocultoLista?: boolean;
 }): boolean {
   if (args.isSuperAdmin || args.isEditor) return true;
   return canManageEscala({
@@ -39,15 +43,29 @@ export function hasPrivilegedEditorAccess(args: {
   });
 }
 
-/** Super admin, Editor ou o próprio jornalista: gerenciar marcação Streamyard. */
+/**
+ * Mutação privilegiada (editar/excluir de terceiros).
+ * Conta demo nunca usa o atalho de Editor — só o próprio conteúdo.
+ */
+export function canMutateAsPrivilegedEditor(args: {
+  isSuperAdmin?: boolean;
+  isEditor?: boolean;
+  ocultoLista?: boolean;
+}): boolean {
+  if (args.ocultoLista) return false;
+  return Boolean(args.isSuperAdmin || args.isEditor);
+}
+
+/** Super admin, Editor (não demo) ou o próprio jornalista: gerenciar Streamyard. */
 export function canManageStreamyardEntry(args: {
   currentUserId: string;
   currentUserEmail: string;
   currentUserRole: string | null;
   entryUsuarioId: string | null;
+  ocultoLista?: boolean;
 }): boolean {
   if (isSuperAdminEmail(args.currentUserEmail)) return true;
-  if (isEditorRole(args.currentUserRole)) return true;
+  if (!args.ocultoLista && isEditorRole(args.currentUserRole)) return true;
   const uid = (args.entryUsuarioId ?? "").trim();
   return uid !== "" && uid === args.currentUserId;
 }
@@ -64,15 +82,40 @@ export function canManageNotaPessoal(args: {
   return uid !== "" && uid === args.currentUserId;
 }
 
-/** Quem pode editar ou excluir uma pauta no painel (super admin, Editor ou autor). */
+/** Quem pode editar ou excluir uma pauta no painel (super admin, Editor não-demo ou autor). */
 export function canUserEditOrDeletePauta(args: {
   currentUserId: string;
   currentUserEmail: string;
   currentUserRole: string | null;
   pautaReporterId: string | null;
+  ocultoLista?: boolean;
+  /** Autor da pauta é conta demo/oculta. */
+  authorIsOculto?: boolean;
 }): boolean {
   if (isSuperAdminEmail(args.currentUserEmail)) return true;
-  if (isEditorRole(args.currentUserRole)) return true;
   const rid = (args.pautaReporterId ?? "").trim();
-  return rid !== "" && rid === args.currentUserId;
+  const isOwner = rid !== "" && rid === args.currentUserId;
+  // Sandbox demo: só autor ou superadmin.
+  if (args.authorIsOculto) return isOwner;
+  if (args.ocultoLista) return isOwner;
+  if (isEditorRole(args.currentUserRole)) return true;
+  return isOwner;
+}
+
+/** Agenda: Editor/superadmin (não demo) ou dono da linha. */
+export function canManageAgendaEntry(args: {
+  currentUserId: string;
+  currentUserEmail: string;
+  currentUserRole: string | null;
+  entryUsuarioId: string | null;
+  ocultoLista?: boolean;
+  authorIsOculto?: boolean;
+}): boolean {
+  if (isSuperAdminEmail(args.currentUserEmail)) return true;
+  const uid = (args.entryUsuarioId ?? "").trim();
+  const isOwner = uid !== "" && uid === args.currentUserId;
+  if (args.authorIsOculto) return isOwner;
+  if (args.ocultoLista) return isOwner;
+  if (isEditorRole(args.currentUserRole)) return true;
+  return isOwner;
 }

@@ -5,6 +5,7 @@ import {
   loadAgendasMinistrosAction,
   type AgendasMinistrosModo,
 } from "@/app/actions/agendas-ministros";
+import { TruncatedHoverText } from "@/components/TruncatedHoverText";
 import { formatDeadlinePtBR } from "@/lib/deadline-date";
 import type { AgendaMinistroCard } from "@/lib/eagendas";
 
@@ -58,15 +59,19 @@ function AgendaMinistroCardItem({ agenda }: { agenda: AgendaMinistroCard }) {
           <p className="text-[11px] text-slate-500">{dataTexto(agenda)}</p>
         ) : null}
       </div>
-      <p className="mt-1.5 line-clamp-3 text-sm font-semibold leading-snug text-slate-900">
-        {agenda.assunto}
-      </p>
-      <p className="mt-1 line-clamp-1 text-xs text-slate-600">
-        {agenda.ministroNome}
-        {agenda.orgao ? ` · ${agenda.orgao}` : ""}
-      </p>
+      <TruncatedHoverText
+        text={agenda.assunto}
+        className="mt-1.5 block line-clamp-3 text-sm font-semibold leading-snug text-slate-900"
+      />
+      <TruncatedHoverText
+        text={`${agenda.ministroNome}${agenda.orgao ? ` · ${agenda.orgao}` : ""}`}
+        className="mt-1 block line-clamp-1 text-xs text-slate-600"
+      />
       {agenda.local ? (
-        <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">{agenda.local}</p>
+        <TruncatedHoverText
+          text={agenda.local}
+          className="mt-0.5 block line-clamp-1 text-xs text-slate-500"
+        />
       ) : null}
       {agenda.url ? (
         <a

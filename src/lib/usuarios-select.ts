@@ -1,32 +1,13 @@
 import { isSuperAdminEmail } from "@/lib/admin-acl";
 
-/** Nomes de contas de teste ocultas em selects operacionais (não no Admin). */
-const HIDDEN_SELECT_USUARIO_NOMES = new Set([
-  "teste editor",
-  "teste reporter",
-]);
-
-function normalizeUsuarioNomeKey(nome: string | null | undefined): string {
-  return (nome ?? "")
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
-}
-
-export function isHiddenFromUsuarioSelects(
-  nome: string | null | undefined
-): boolean {
-  return HIDDEN_SELECT_USUARIO_NOMES.has(normalizeUsuarioNomeKey(nome));
-}
-
-/** Conta master e contas de teste: fora de selects, calendário e demais listas. */
+/** Conta master ou flag demo: fora de selects operacionais. */
 export function isHiddenOperationalUsuario(args: {
   nome?: string | null;
   email?: string | null;
+  oculto_lista_jornalistas?: boolean | null;
 }): boolean {
   if (isSuperAdminEmail(args.email)) return true;
-  return isHiddenFromUsuarioSelects(args.nome);
+  return args.oculto_lista_jornalistas === true;
 }
 
 export function isOcultoListaJornalistas(value: unknown): boolean {
@@ -63,24 +44,45 @@ export function withAssignedUsuario<T extends { id: string; nome: string | null 
 }
 
 /**
- * Nome exibido em pautas e cards. Contas ocultas ficam sem nome
- * para o registro continuar visível sem identificar a conta.
+ * Nome exibido em pautas/cards quando o registro já passou no filtro de
+ * visibilidade. Superadmin continua sem nome; demos visíveis mostram o nome.
  */
 export function reporterNomeVisivel(
   reporter:
-    | { nome?: string | null; email?: string | null }
+    | {
+        nome?: string | null;
+        email?: string | null;
+        oculto_lista_jornalistas?: boolean | null;
+      }
     | null
     | undefined
 ): { nome: string | null } | null {
   if (!reporter) return null;
-  if (isHiddenOperationalUsuario(reporter)) return { nome: null };
+  if (isSuperAdminEmail(reporter.email)) return { nome: null };
   return { nome: reporter.nome ?? null };
 }
 
-/** Contas que não entram em reset de senha inicial em lote (admin + testes). */
+/** Contas que não entram em reset de senha inicial em lote (admin + demos). */
 export function isExcludedFromBatchPasswordReset(args: {
   email: string | null | undefined;
   nome: string | null | undefined;
+  oculto_lista_jornalistas?: boolean | null;
 }): boolean {
   return isHiddenOperationalUsuario(args);
+}
+
+/**
+ * Conteúdo cujo autor é usuário oculto (demo) só aparece para o próprio autor
+ * e para o superadmin.
+ */
+export function canViewerSeeAuthoredContent(args: {
+  viewerUserId: string;
+  viewerIsSuperAdmin: boolean;
+  authorUserId: string | null | undefined;
+  authorIsOculto: boolean;
+}): boolean {
+  if (!args.authorIsOculto) return true;
+  if (args.viewerIsSuperAdmin) return true;
+  const authorId = (args.authorUserId ?? "").trim();
+  return authorId !== "" && authorId === args.viewerUserId.trim();
 }
