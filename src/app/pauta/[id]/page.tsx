@@ -25,7 +25,11 @@ import {
   type TipoMultimidia,
 } from "@/lib/pautas-shared";
 import { parseDeadlineToYmd } from "@/lib/deadline-date";
-import { EDITORIA_OPTIONS, STATUS_OPTIONS } from "@/lib/pauta-form-options";
+import {
+  EDITORIA_OPTIONS,
+  EDITORIA_PLACEHOLDER,
+  STATUS_OPTIONS,
+} from "@/lib/pauta-form-options";
 import { withAssignedUsuario } from "@/lib/usuarios-select";
 import { MultimidiaField } from "@/components/MultimidiaField";
 
@@ -46,7 +50,7 @@ export default function EditarPauta() {
   const [tituloProvisorio, setTituloProvisorio] = useState("");
   const [multimidia, setMultimidia] = useState(false);
   const [tiposMultimidia, setTiposMultimidia] = useState<TipoMultimidia[]>([]);
-  const [editoria, setEditoria] = useState("Últimas Notícias");
+  const [editoria, setEditoria] = useState("");
   const [reporterId, setReporterId] = useState("");
   const [deadline, setDeadline] = useState("");
   const [status, setStatus] = useState<PautaStatus>("Sugerida");
@@ -96,6 +100,14 @@ export default function EditarPauta() {
     [reporters, reporterId]
   );
 
+  const editoriaOptions = useMemo(() => {
+    const current = editoria.trim();
+    if (current && !EDITORIA_OPTIONS.includes(current)) {
+      return [current, ...EDITORIA_OPTIONS];
+    }
+    return EDITORIA_OPTIONS;
+  }, [editoria]);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -137,7 +149,7 @@ export default function EditarPauta() {
       setTituloProvisorio(row.titulo_provisorio?.trim() ?? "");
       setMultimidia(row.demanda_multimidia === true || tipos.length > 0);
       setTiposMultimidia(tipos);
-      setEditoria(row.editoria?.trim() || "Últimas Notícias");
+      setEditoria(row.editoria?.trim() ?? "");
       setReporterId(row.reporter_id?.trim() ?? "");
       setRowReporterId(row.reporter_id?.trim() ? row.reporter_id.trim() : null);
       setDeadline(parseDeadlineToYmd(row.deadline) ?? "");
@@ -181,6 +193,10 @@ export default function EditarPauta() {
         setErroForm("Informe o título provisório.");
         return;
       }
+      if (!editoria.trim()) {
+        setErroForm("Selecione uma editoria.");
+        return;
+      }
       if (!reporterId.trim()) {
         setErroForm("Selecione um repórter.");
         return;
@@ -200,7 +216,7 @@ export default function EditarPauta() {
       const updateRes = await updatePautaAction(id, {
         titulo_provisorio: titulo,
         arquivos_urls: [],
-        editoria,
+        editoria: editoria.trim(),
         deadline: deadlineFinal,
         status,
         demanda_multimidia: multimidia,
@@ -359,9 +375,11 @@ export default function EditarPauta() {
                     value={editoria}
                     onChange={(ev) => setEditoria(ev.target.value)}
                     disabled={!editable}
+                    required
                     className="mt-1 w-full rounded-md border border-slate-300 bg-white py-2 pl-3 pr-[10px] text-sm shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 disabled:cursor-not-allowed disabled:bg-slate-50"
                   >
-                    {EDITORIA_OPTIONS.map((opt) => (
+                    <option value="">{EDITORIA_PLACEHOLDER}</option>
+                    {editoriaOptions.map((opt) => (
                       <option key={opt} value={opt}>
                         {opt}
                       </option>

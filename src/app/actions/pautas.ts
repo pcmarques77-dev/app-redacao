@@ -636,6 +636,9 @@ export async function createPautaAction(
   const titulo = input.titulo_provisorio?.trim() ?? "";
   if (!titulo) return { ok: false, error: "Informe o título provisório." };
 
+  const editoria = input.editoria?.trim() ?? "";
+  if (!editoria) return { ok: false, error: "Selecione uma editoria." };
+
   const privileged = isPrivileged(actor);
   const requested = (input.reporter_id ?? "").trim();
   const reporter_id = privileged ? requested : actor.userId;
@@ -664,7 +667,7 @@ export async function createPautaAction(
     titulo_provisorio: titulo,
     fontes: input.fontes?.trim() ? input.fontes.trim() : null,
     arquivos_urls: arquivos,
-    editoria: input.editoria?.trim() || "Últimas Notícias",
+    editoria,
     deadline: input.deadline?.trim() ?? "",
     status: statusRaw,
     reporter_id,
@@ -729,12 +732,19 @@ export async function updatePautaAction(
   }
 
   let patchToApply = patch;
+  if (patch.editoria !== undefined) {
+    const e = String(patch.editoria).trim();
+    if (!e) {
+      return { ok: false, error: "Selecione uma editoria." };
+    }
+    patchToApply = { ...patchToApply, editoria: e };
+  }
   if (patch.status !== undefined) {
     const s = String(patch.status).trim();
     if (!isPautaStatus(s)) {
       return { ok: false, error: "Status da pauta inválido." };
     }
-    patchToApply = { ...patch, status: s };
+    patchToApply = { ...patchToApply, status: s };
   }
 
   if (

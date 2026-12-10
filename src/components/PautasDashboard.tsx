@@ -55,7 +55,16 @@ import {
   formatDeadlinePtBR,
   parseDeadlineToYmd,
 } from "@/lib/deadline-date";
-import { EDITORIA_OPTIONS, STATUS_OPTIONS } from "@/lib/pauta-form-options";
+import {
+  EDITORIA_OPTIONS,
+  EDITORIA_PLACEHOLDER,
+  STATUS_OPTIONS,
+} from "@/lib/pauta-form-options";
+import {
+  getEditoriaColorTheme,
+  getStatusBadgeStyle,
+  MULTIMIDIA_BADGE_STYLE,
+} from "@/lib/editoria-colors";
 import {
   EscalaForm,
   type EscalaInitialValues,
@@ -378,31 +387,66 @@ function formatHorizonRangeTitle(horizonStart: Date): string {
   return `${fmt(horizonStart)} – ${fmt(end)}`;
 }
 
-function statusCalendarChipClass(
-  status: PautaStatus | null,
-  multimidia = false
-): string {
-  const base =
-    "block w-full rounded border px-1.5 py-1 text-left text-[11px] font-medium leading-snug transition hover:ring-2 focus-visible:outline focus-visible:ring-2";
-  if (multimidia) {
-    return `${base} border-[#c85adb]/70 bg-[#e8b6ef] text-[#4c1454] hover:bg-[#dfa4ea] hover:ring-[#c85adb]/45 focus-visible:ring-[#c85adb]`;
+function EditoriaBadge({ editoria }: { editoria: string | null | undefined }) {
+  const label = editoria?.trim();
+  if (!label) {
+    return <span className="text-slate-400">—</span>;
   }
-  const n = normalizeStatus(status);
-  const statusHover =
-    "hover:ring-blue-400/40 focus-visible:ring-blue-500";
-  if (n === "sugerida") {
-    return `${base} ${statusHover} border-slate-200 bg-slate-100 text-slate-700`;
-  }
-  if (n === "em producao") {
-    return `${base} ${statusHover} border-amber-200 bg-amber-100 text-amber-800`;
-  }
-  if (n === "pronto") {
-    return `${base} ${statusHover} border-blue-200 bg-blue-100 text-blue-800`;
-  }
-  if (n === "publicada") {
-    return `${base} ${statusHover} border-emerald-200 bg-emerald-100 text-emerald-800`;
-  }
-  return `${base} ${statusHover} border-slate-200 bg-slate-100 text-slate-700`;
+  const theme = getEditoriaColorTheme(label);
+  return (
+    <span
+      className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold"
+      style={{
+        backgroundColor: theme.pillBg,
+        borderColor: theme.pillBorder,
+        color: theme.pillText,
+      }}
+    >
+      <span
+        className="pauta-color-dot h-2 w-2 shrink-0 rounded-full"
+        style={{ backgroundColor: theme.accent }}
+        aria-hidden
+      />
+      <span className="truncate">{label}</span>
+    </span>
+  );
+}
+
+function MultimidiaChip() {
+  return (
+    <span
+      className="inline-flex shrink-0 items-center gap-0.5 rounded border px-1.5 py-[1px] text-[10px] font-semibold leading-tight"
+      style={{
+        backgroundColor: MULTIMIDIA_BADGE_STYLE.bg,
+        borderColor: MULTIMIDIA_BADGE_STYLE.border,
+        color: MULTIMIDIA_BADGE_STYLE.text,
+      }}
+      title="Possui demanda Multimídia"
+    >
+      ▶ Multi
+    </span>
+  );
+}
+
+function StatusCardPill({ status }: { status: PautaStatus }) {
+  const st = getStatusBadgeStyle(status);
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full border px-1.5 py-[1px] text-[10px] font-medium leading-tight"
+      style={{
+        backgroundColor: st.bg,
+        borderColor: st.border,
+        color: st.text,
+      }}
+    >
+      <span
+        className="pauta-color-dot inline-block h-1.5 w-1.5 shrink-0 rounded-full"
+        style={{ backgroundColor: st.dot }}
+        aria-hidden
+      />
+      <span>{status}</span>
+    </span>
+  );
 }
 
 function statusContextOptionClass(status: PautaStatus, active: boolean): string {
@@ -457,6 +501,7 @@ function PautasCalendar({
   onDropNota,
   onDropAgenda,
   controlsContent,
+  legendContent,
   onDayClick,
   onEscalaCardClick,
   onPautaChipClick,
@@ -491,6 +536,7 @@ function PautasCalendar({
     targetDayYmd: string
   ) => void | Promise<void>;
   controlsContent?: ReactNode;
+  legendContent?: ReactNode;
   onDayClick?: (dayYmd: string) => void;
   onEscalaCardClick?: (escala: EscalaRow, dayYmd: string) => void;
   onPautaChipClick?: (p: PautaRow) => void;
@@ -1005,6 +1051,7 @@ function PautasCalendar({
           const p = item.pauta;
           const canDrag = canManageDeadlineForPauta?.(p) ?? false;
           const canManagePautaStatus = canManageDeadlineForPauta?.(p) ?? false;
+          const edTheme = getEditoriaColorTheme(p.editoria);
           return (
             <button
               key={key}
@@ -1030,18 +1077,27 @@ function PautasCalendar({
                   currentStatus: p.status,
                 });
               }}
-              className={`${statusCalendarChipClass(p.status, p.demanda_multimidia)} w-full text-left ${canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"}`}
+              style={{
+                backgroundColor: edTheme.tintBg,
+                borderLeftWidth: "4px",
+                borderLeftStyle: "solid",
+                borderLeftColor: edTheme.accent,
+                boxShadow: p.demanda_multimidia
+                  ? MULTIMIDIA_BADGE_STYLE.cardInsetShadow
+                  : undefined,
+              }}
+              className={`pauta-card block w-full rounded-md border border-slate-200 px-2 py-1.5 text-left text-[11px] leading-snug shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:shadow-sm hover:ring-2 hover:ring-slate-400/30 focus-visible:outline focus-visible:ring-2 focus-visible:ring-blue-500 ${canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"}`}
             >
               <span className="flex items-start justify-between gap-1">
                 <TruncatedHoverText
                   text={p.titulo_provisorio?.trim() || "Sem título"}
-                  className="min-w-0 flex-1 line-clamp-2"
+                  className="min-w-0 flex-1 font-semibold text-slate-900 line-clamp-2"
                 />
                 {canManagePautaStatus && (
                   <span
                     aria-hidden
                     title="Clique com o botão direito para alterar status"
-                    className="mt-0.5 shrink-0 opacity-55"
+                    className="mt-0.5 shrink-0 text-slate-400"
                   >
                     ⋯
                   </span>
@@ -1049,18 +1105,19 @@ function PautasCalendar({
               </span>
               <TruncatedHoverText
                 text={reporterNome(p)}
-                className="mt-0.5 block truncate text-[10px] font-normal opacity-80"
+                className="mt-0.5 block truncate text-[10px] font-normal text-slate-600"
               />
-              <TruncatedHoverText
-                text={p.editoria?.trim() || "—"}
-                className="mt-0.5 block truncate text-[10px] font-normal opacity-80"
-              />
-              {p.demanda_multimidia ? (
-                <span className="mt-0.5 block truncate text-[10px] font-semibold">
-                  Multimídia
-                </span>
-              ) : null}
-              <span className="mt-0.5 block truncate text-[10px] font-normal tabular-nums opacity-70">
+              <span className="mt-0.5 block" style={{ color: edTheme.accent }}>
+                <TruncatedHoverText
+                  text={p.editoria?.trim() || "Sem editoria"}
+                  className="block truncate text-[10px] font-semibold"
+                />
+              </span>
+              <span className="mt-1 flex flex-wrap items-center gap-1">
+                <StatusCardPill status={p.status} />
+                {p.demanda_multimidia ? <MultimidiaChip /> : null}
+              </span>
+              <span className="mt-0.5 block truncate text-[10px] font-normal tabular-nums text-slate-400">
                 {formatDeadlinePtBR(parseDeadlineToYmd(p.deadline))}
               </span>
             </button>
@@ -1131,6 +1188,7 @@ function PautasCalendar({
         </button>
         </div>
         {controlsContent}
+        {legendContent}
           <div className="grid grid-cols-7 gap-px border-b border-slate-200 bg-slate-200">
             {weekLabels.map((w) => (
               <div
@@ -1437,7 +1495,7 @@ export function PautasDashboard({
   const [modalReportersLoading, setModalReportersLoading] = useState(false);
   const [modalReportersError, setModalReportersError] = useState<string | null>(null);
   const [modalReporterId, setModalReporterId] = useState("");
-  const [modalEditoria, setModalEditoria] = useState("Últimas Notícias");
+  const [modalEditoria, setModalEditoria] = useState("");
   const [modalStatus, setModalStatus] = useState<PautaStatus>("Sugerida");
   const [modalMultimidia, setModalMultimidia] = useState(false);
   const [modalTiposMultimidia, setModalTiposMultimidia] = useState<
@@ -2358,7 +2416,7 @@ export function PautasDashboard({
     setModalTitulo("");
     setModalResumo("");
     setModalReporterId("");
-    setModalEditoria("Últimas Notícias");
+    setModalEditoria("");
     setModalStatus("Sugerida");
     setModalMultimidia(false);
     setModalTiposMultimidia([]);
@@ -2377,6 +2435,7 @@ export function PautasDashboard({
       modalTitulo.trim() !== "" ||
       modalResumo.trim() !== "" ||
       modalReporterId.trim() !== "" ||
+      modalEditoria.trim() !== "" ||
       modalMultimidia ||
       modalTiposMultimidia.length > 0;
     if (pautaDirty || escalaFormDirty) {
@@ -2395,6 +2454,7 @@ export function PautasDashboard({
     modalTitulo,
     modalResumo,
     modalReporterId,
+    modalEditoria,
     modalMultimidia,
     modalTiposMultimidia,
     escalaFormDirty,
@@ -2429,7 +2489,7 @@ export function PautasDashboard({
     setModalTitulo("");
     setModalResumo("");
     setModalReporterId("");
-    setModalEditoria("Últimas Notícias");
+    setModalEditoria("");
     setModalStatus("Sugerida");
     setModalMultimidia(false);
     setModalTiposMultimidia([]);
@@ -2464,7 +2524,7 @@ export function PautasDashboard({
         setModalTitulo("");
         setModalResumo("");
         setModalReporterId("");
-        setModalEditoria("Últimas Notícias");
+        setModalEditoria("");
         setModalStatus("Sugerida");
         setModalMultimidia(false);
         setModalTiposMultimidia([]);
@@ -2493,7 +2553,7 @@ export function PautasDashboard({
         setModalTitulo("");
         setModalResumo("");
         setModalReporterId("");
-        setModalEditoria("Últimas Notícias");
+        setModalEditoria("");
         setModalStatus("Sugerida");
         setModalMultimidia(false);
         setModalTiposMultimidia([]);
@@ -2513,7 +2573,7 @@ export function PautasDashboard({
         setModalTitulo("");
         setModalResumo("");
         setModalReporterId("");
-        setModalEditoria("Últimas Notícias");
+        setModalEditoria("");
         setModalStatus("Sugerida");
         setModalMultimidia(false);
         setModalTiposMultimidia([]);
@@ -2537,7 +2597,7 @@ export function PautasDashboard({
       setModalTitulo("");
       setModalResumo("");
       setModalReporterId("");
-      setModalEditoria("Últimas Notícias");
+      setModalEditoria("");
       setModalStatus("Sugerida");
       setModalMultimidia(false);
       setModalTiposMultimidia([]);
@@ -2558,6 +2618,11 @@ export function PautasDashboard({
       const titulo = modalTitulo.trim();
       if (!titulo) {
         setModalError("Informe o título.");
+        return;
+      }
+      const editoriaTrim = modalEditoria.trim();
+      if (!editoriaTrim) {
+        setModalError("Selecione uma editoria.");
         return;
       }
       const assignOtherReporters =
@@ -2583,7 +2648,7 @@ export function PautasDashboard({
         reporter_id: assignOtherReporters
           ? modalReporterId.trim()
           : sessionCtx.userId,
-        editoria: modalEditoria,
+        editoria: editoriaTrim,
         status: modalStatus,
         arquivos_urls: [],
         demanda_multimidia: modalMultimidia,
@@ -2706,6 +2771,80 @@ export function PautasDashboard({
             Lista
           </button>
         </div>
+      </div>
+    </div>
+  );
+
+  const calendarLegendLinha = (
+    <div
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 bg-slate-50/70 px-[15px] py-2 text-xs text-slate-600"
+      aria-label="Legenda e filtro rápido por editoria"
+    >
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 font-semibold text-slate-700">Editorias:</span>
+        {EDITORIA_OPTIONS.map((ed) => {
+          const theme = getEditoriaColorTheme(ed);
+          const selected = filtroEditoria === ed;
+          return (
+            <button
+              key={`legend-ed-${ed}`}
+              type="button"
+              onClick={() =>
+                setFiltroEditoria((prev) => (prev === ed ? "Todos" : ed))
+              }
+              aria-pressed={selected}
+              title={
+                selected
+                  ? `Remover filtro de ${ed}`
+                  : `Filtrar por ${ed}`
+              }
+              style={{
+                backgroundColor: selected ? theme.pillBg : "#ffffff",
+                borderColor: selected ? theme.accent : "#e2e8f0",
+                color: selected ? theme.pillText : "#334155",
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 ${
+                selected ? "font-semibold ring-2 ring-blue-500/40" : "font-medium"
+              }`}
+            >
+              <span
+                className="pauta-color-dot inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ backgroundColor: theme.accent }}
+                aria-hidden
+              />
+              <span>{theme.short}</span>
+            </button>
+          );
+        })}
+        {filtroEditoria !== "Todos" ? (
+          <button
+            type="button"
+            onClick={() => setFiltroEditoria("Todos")}
+            className="ml-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-slate-500 underline-offset-2 hover:bg-slate-200/70 hover:text-slate-800 hover:underline"
+          >
+            Limpar ×
+          </button>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-500">
+        <span className="font-semibold text-slate-600">Status:</span>
+        {STATUS_OPTIONS.map(({ value, label }) => {
+          const st = getStatusBadgeStyle(value);
+          return (
+            <span
+              key={`legend-st-${value}`}
+              className="inline-flex items-center gap-1"
+            >
+              <span
+                className="pauta-color-dot inline-block h-2 w-2 rounded-full"
+                style={{ backgroundColor: st.dot }}
+                aria-hidden
+              />
+              <span>{label}</span>
+            </span>
+          );
+        })}
+        <MultimidiaChip />
       </div>
     </div>
   );
@@ -2868,17 +3007,18 @@ export function PautasDashboard({
                         {reporterNome(p)}
                       </td>
                       <td className="px-4 py-4 font-medium sm:px-6">
-                        <Link
-                          href={`/pauta/${p.id}`}
-                          className="text-blue-600 underline-offset-2 hover:text-blue-800 hover:underline"
-                        >
-                          {p.titulo_provisorio?.trim() || "Sem título"}
-                        </Link>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={`/pauta/${p.id}`}
+                            className="text-blue-600 underline-offset-2 hover:text-blue-800 hover:underline"
+                          >
+                            {p.titulo_provisorio?.trim() || "Sem título"}
+                          </Link>
+                          {p.demanda_multimidia ? <MultimidiaChip /> : null}
+                        </div>
                       </td>
-                      <td className="max-w-md px-4 py-4 text-slate-600 sm:px-6">
-                        <span className="line-clamp-2">
-                          {p.editoria?.trim() || "—"}
-                        </span>
+                      <td className="max-w-md px-4 py-4 sm:px-6">
+                        <EditoriaBadge editoria={p.editoria} />
                       </td>
                       <td className="whitespace-nowrap px-4 py-4 text-slate-700 sm:px-6">
                         {canManagePauta(p) ? (
@@ -2945,21 +3085,22 @@ export function PautasDashboard({
                     <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
                       Título provisório
                     </dt>
-                    <dd className="mt-0.5 font-semibold">
+                    <dd className="mt-0.5 flex flex-wrap items-center gap-2 font-semibold">
                       <Link
                         href={`/pauta/${p.id}`}
                         className="text-blue-600 underline-offset-2 hover:text-blue-800 hover:underline"
                       >
                         {p.titulo_provisorio?.trim() || "Sem título"}
                       </Link>
+                      {p.demanda_multimidia ? <MultimidiaChip /> : null}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
                       Editoria
                     </dt>
-                    <dd className="mt-0.5 text-slate-600">
-                      {p.editoria?.trim() || "—"}
+                    <dd className="mt-1">
+                      <EditoriaBadge editoria={p.editoria} />
                     </dd>
                   </div>
                   <div>
@@ -3054,6 +3195,7 @@ export function PautasDashboard({
               onDropNota={handleCalendarNotaDrop}
               onDropAgenda={handleCalendarAgendaDrop}
               controlsContent={controlsLinha}
+              legendContent={calendarLegendLinha}
               onDayClick={handleCalendarDayClick}
               onEscalaCardClick={handleEscalaCardClick}
               onPautaChipClick={handleCalendarioPautaChipClick}
@@ -3300,8 +3442,10 @@ export function PautasDashboard({
                       value={modalEditoria}
                       onChange={(e) => setModalEditoria(e.target.value)}
                       disabled={modalSaving}
+                      required
                       className="mt-1 w-full rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-[10px] text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-70"
                     >
+                      <option value="">{EDITORIA_PLACEHOLDER}</option>
                       {EDITORIA_OPTIONS.map((ed) => (
                         <option key={ed} value={ed}>
                           {ed}

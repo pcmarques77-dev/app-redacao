@@ -13,7 +13,10 @@ import {
   AGENDA_TITULO_MAX_LENGTH,
   ESCALA_TIPO_AGENDA,
 } from "@/lib/escala-constants";
-import { EDITORIA_OPTIONS } from "@/lib/pauta-form-options";
+import {
+  EDITORIA_OPTIONS,
+  EDITORIA_PLACEHOLDER,
+} from "@/lib/pauta-form-options";
 
 export type AgendaInitialValues = {
   id: string;
@@ -51,9 +54,13 @@ export function AgendaForm({
   );
   const [editoria, setEditoria] = useState(() => {
     const stored = initialAgenda?.editoria?.trim();
-    if (stored && editoriaOptions.includes(stored)) return stored;
-    return editoriaOptions[0] ?? "Últimas Notícias";
+    if (stored) return stored;
+    return "";
   });
+  const selectEditoriaOptions =
+    editoria && !editoriaOptions.includes(editoria)
+      ? [editoria, ...editoriaOptions]
+      : editoriaOptions;
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -193,7 +200,8 @@ export function AgendaForm({
           required
           className="mt-1 w-full rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-[10px] text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-70"
         >
-          {editoriaOptions.map((opt) => (
+          <option value="">{EDITORIA_PLACEHOLDER}</option>
+          {selectEditoriaOptions.map((opt) => (
             <option key={opt} value={opt}>
               {opt}
             </option>

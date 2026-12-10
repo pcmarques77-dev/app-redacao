@@ -28,3 +28,13 @@ body {
     display: none;
   }
 }
+
+@media (forced-colors: active) {
+  .pauta-card {
+    border: 2px solid ButtonText !important;
+  }
+
+  .pauta-color-dot {
+    forced-color-adjust: none;
+  }
+}

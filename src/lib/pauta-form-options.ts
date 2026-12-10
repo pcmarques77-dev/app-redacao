@@ -8,8 +8,9 @@ const EDITORIAS: readonly string[] = [
   "Tecnologia",
   "Cidadania e Direitos",
   "Carreira e Educação",
-  "Últimas Notícias",
 ];
+
+export const EDITORIA_PLACEHOLDER = "Selecione uma editoria";
 
 export const EDITORIA_OPTIONS: string[] = [...EDITORIAS].sort((a, b) =>
   a.localeCompare(b, "pt-BR")

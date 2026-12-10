@@ -15,7 +15,11 @@ import {
   getPautaSessionAction,
   listReportersForSessionAction,
 } from "@/app/actions/pautas";
-import { EDITORIA_OPTIONS, STATUS_OPTIONS } from "@/lib/pauta-form-options";
+import {
+  EDITORIA_OPTIONS,
+  EDITORIA_PLACEHOLDER,
+  STATUS_OPTIONS,
+} from "@/lib/pauta-form-options";
 import type { PautaStatus, TipoMultimidia } from "@/lib/pautas-shared";
 import { MultimidiaField } from "@/components/MultimidiaField";
 
@@ -55,7 +59,7 @@ export default function NovaPautaPage() {
   const [tituloProvisorio, setTituloProvisorio] = useState("");
   const [multimidia, setMultimidia] = useState(false);
   const [tiposMultimidia, setTiposMultimidia] = useState<TipoMultimidia[]>([]);
-  const [editoria, setEditoria] = useState("Últimas Notícias");
+  const [editoria, setEditoria] = useState("");
   const [deadline, setDeadline] = useState("");
   const [status, setStatus] = useState<PautaStatus>("Sugerida");
   const [salvandoPauta, setSalvandoPauta] = useState(false);
@@ -141,6 +145,10 @@ export default function NovaPautaPage() {
         setErroFormPauta("Informe o título provisório.");
         return;
       }
+      if (!editoria.trim()) {
+        setErroFormPauta("Selecione uma editoria.");
+        return;
+      }
       if (assignOtherReporters && !reporterId.trim()) {
         setErroFormPauta("Selecione um repórter.");
         return;
@@ -163,7 +171,7 @@ export default function NovaPautaPage() {
       const insertRes = await createPautaAction({
         titulo_provisorio: titulo,
         arquivos_urls: [],
-        editoria,
+        editoria: editoria.trim(),
         deadline: deadlineFinal,
         status,
         demanda_multimidia: multimidia,
@@ -292,8 +300,10 @@ export default function NovaPautaPage() {
                     name="editoria"
                     value={editoria}
                     onChange={(ev) => setEditoria(ev.target.value)}
+                    required
                     className="mt-1 w-full rounded-md border border-slate-300 bg-white py-2 pl-3 pr-[10px] text-sm shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
                   >
+                    <option value="">{EDITORIA_PLACEHOLDER}</option>
                     {EDITORIA_OPTIONS.map((opt) => (
                       <option key={opt} value={opt}>
                         {opt}
