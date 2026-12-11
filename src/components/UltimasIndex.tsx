@@ -117,7 +117,7 @@ export function UltimasIndex({
   }, [filtradas]);
 
   const chipBase =
-    "rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
+    "rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-viva-green";
 
   return (
     <div>
@@ -148,7 +148,7 @@ export function UltimasIndex({
             onChange={(event) => setBusca(event.target.value)}
             placeholder="Buscar título ou repórter"
             autoComplete="off"
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            className="w-full rounded-md border border-[#cccccc] bg-white px-3 py-2 text-sm text-black placeholder:text-[#6b6b6b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-viva-green"
           />
         </label>
       </div>
@@ -164,8 +164,8 @@ export function UltimasIndex({
           onClick={() => setEditoriaAtiva(null)}
           className={
             editoriaAtiva === null
-              ? `${chipBase} border-blue-600 bg-blue-50 text-blue-900`
-              : `${chipBase} border-slate-300 bg-white text-slate-700 hover:bg-slate-50`
+              ? `${chipBase} border-viva-green bg-viva-green text-white`
+              : `${chipBase} border-[#d9d9d9] bg-white text-black hover:border-viva-green hover:text-viva-green`
           }
         >
           Todas
@@ -180,8 +180,8 @@ export function UltimasIndex({
               onClick={() => setEditoriaAtiva(ativa ? null : editoria)}
               className={
                 ativa
-                  ? `${chipBase} border-blue-600 bg-blue-50 text-blue-900`
-                  : `${chipBase} border-slate-300 bg-white text-slate-700 hover:bg-slate-50`
+                  ? `${chipBase} border-viva-green bg-viva-green text-white`
+                  : `${chipBase} border-[#d9d9d9] bg-white text-black hover:border-viva-green hover:text-viva-green`
               }
             >
               {editoria}
@@ -191,54 +191,53 @@ export function UltimasIndex({
       </div>
 
       {grupos.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">
+        <p className="rounded-md border border-dashed border-viva-rule bg-white px-6 py-12 text-center text-sm text-[#6b6b6b]">
           Nenhuma reportagem com esse filtro.
         </p>
       ) : (
-        <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-          {grupos.map(([chave, reportagens], index) => (
+        <div className="border-t border-viva-rule bg-white">
+          {grupos.map(([chave, reportagens]) => (
             <section key={chave} aria-labelledby={`dia-${chave}`}>
               <h2
                 id={`dia-${chave}`}
-                className={`sticky top-0 z-10 border-b border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-800 ${
-                  index === 0 ? "rounded-t-xl" : ""
-                }`}
+                className="sticky top-0 z-10 flex items-center justify-between border-b-[5px] border-viva-rule bg-[#fafafa] px-2 py-3 text-base font-black text-black"
               >
-                {rotuloDia(chave, hoje)}
-                <span className="ml-2 font-medium text-slate-500">
-                  {reportagens.length}
+                <span>{rotuloDia(chave, hoje)}</span>
+                <span className="text-xs font-bold text-viva-green">
+                  {reportagens.length}{" "}
+                  {reportagens.length === 1 ? "reportagem" : "reportagens"}
                 </span>
               </h2>
               <ul>
                 {reportagens.map((item) => (
                   <li
                     key={item.link}
-                    className="border-b border-slate-100 px-4 py-3 last:border-b-0"
+                    className="border-b border-viva-rule px-2 py-4 transition-colors hover:bg-viva-green-tint last:border-b-0"
                   >
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                       <time
                         dateTime={item.publicadoEm}
-                        className="text-xs font-medium tabular-nums text-slate-500"
+                        className="text-xs font-bold tabular-nums text-viva-green"
                       >
                         {horaPublicacao(item.publicadoEm)}
                       </time>
-                      <span className="rounded-md bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-900">
+                      <span className="text-xs font-bold uppercase tracking-wide text-viva-green">
                         {item.editoria}
                       </span>
                       {item.autor ? (
-                        <span className="text-xs text-slate-500">Por {item.autor}</span>
+                        <span className="text-xs text-[#6b6b6b]">Por {item.autor}</span>
                       ) : null}
                     </div>
                     <a
                       href={item.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-1 block text-sm font-semibold leading-snug text-slate-900 underline-offset-2 hover:text-blue-800 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                      className="mt-1 block text-lg font-black leading-snug text-black underline-offset-2 hover:text-viva-green hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-viva-green"
                     >
                       {item.titulo}
                     </a>
                     {item.subtitulo ? (
-                      <p className="mt-0.5 text-sm leading-snug text-slate-600">
+                      <p className="mt-1 text-sm leading-relaxed text-[#444]">
                         {item.subtitulo}
                       </p>
                     ) : null}

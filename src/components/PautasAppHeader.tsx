@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback } from "react";
-import logoVivaTaglineAzul from "@/assets/logo-viva-tagline-azul.svg";
+import logoVivaV2 from "@/assets/logo-viva-v2.svg";
 import {
   CALENDARIO_PAUTAS_PATH,
   clearDashboardCalStorage,
@@ -18,7 +18,8 @@ export type PautasHeaderSession = {
 };
 
 /**
- * Cabeçalho do calendário geral (logo, cadastro, Calendário, Radar de Pautas, Últimas, Produção*, Plantões*, Admin, Nova Pauta).
+ * Cabeçalho do calendário geral (logo centralizada Viva V2, cadastro à esquerda, + Nova Pauta à direita,
+ * e subnav horizontal #ededed com Calendário, Radar de Pautas, Últimas, Produção*, Plantões*, Admin).
  * *Produção e Plantões só para Editor/super admin.
  * Sessão vem do servidor (sem fetch no cliente) para a nav já nascer no HTML.
  */
@@ -30,10 +31,8 @@ export function PautasAppHeader({
   const pathname = usePathname();
   const router = useRouter();
 
-  const logoVivaTaglineSrc =
-    typeof logoVivaTaglineAzul === "string"
-      ? logoVivaTaglineAzul
-      : logoVivaTaglineAzul.src;
+  const logoVivaSrc =
+    typeof logoVivaV2 === "string" ? logoVivaV2 : logoVivaV2.src;
 
   const onCalendario = pathname === CALENDARIO_PAUTAS_PATH;
   const onRadar = pathname.startsWith("/ronda-rss");
@@ -55,102 +54,122 @@ export function PautasAppHeader({
     [pathname, router]
   );
 
-  const outlineNavBase =
-    "inline-flex items-center justify-center rounded-md px-4 py-2.5 text-sm shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
-  const outlineNavInactive = `${outlineNavBase} border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-slate-400`;
-  const outlineNavActive = `${outlineNavBase} border-2 border-blue-600 bg-blue-50 font-semibold text-blue-900 ring-2 ring-blue-600/20 hover:bg-blue-100/90 focus-visible:outline-blue-600`;
+  const subnavBase =
+    "inline-flex items-center justify-center border-b-2 px-1 py-1.5 text-sm sm:text-base transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-viva-green";
+  const subnavInactive = `${subnavBase} border-transparent font-medium text-black hover:border-viva-green hover:text-viva-green`;
+  const subnavActive = `${subnavBase} border-viva-green font-bold text-viva-green`;
 
   return (
-    <header className="mb-0 flex flex-col gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-start sm:justify-between">
-      <div>
-        <h1 className="m-0">
+    <div className="mb-6">
+      <header className="-mx-4 bg-white px-4 pb-5 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <div className="mx-auto grid max-w-page grid-cols-1 items-center gap-4 md:grid-cols-3">
+          <div className="flex justify-center md:justify-start">
+            {session ? (
+              <Link
+                href={`/admin?editar=${encodeURIComponent(session.userId)}`}
+                className="inline-flex items-center gap-2 rounded-md bg-[#f5f5f5] px-3 py-1.5 text-xs font-medium text-black transition-colors hover:bg-viva-green-tint hover:text-viva-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-viva-green sm:text-sm"
+              >
+                <span
+                  className="inline-block h-2 w-2 shrink-0 rounded-full bg-viva-green"
+                  aria-hidden
+                />
+                <span>
+                  {(session.nome ?? "").trim() || session.email || "Meu cadastro"}
+                </span>
+              </Link>
+            ) : null}
+          </div>
+
+          <div className="flex justify-center">
+            <h1 className="m-0">
+              <Link
+                href={CALENDARIO_PAUTAS_PATH}
+                onClick={handleCalendarioHomeClick}
+                aria-label="Ir para o Calendário de pautas"
+                className="inline-block max-w-full cursor-pointer rounded-sm transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-viva-green"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- SVG vetorial oficial do header V2 */}
+                <img
+                  src={logoVivaSrc}
+                  alt="Portal Viva"
+                  width={395}
+                  height={62}
+                  className="h-10 w-auto max-w-[min(100%,18rem)] object-contain sm:h-12 sm:max-w-[22rem]"
+                />
+              </Link>
+            </h1>
+          </div>
+
+          <div className="flex justify-center md:justify-end">
+            <Link
+              href="/nova-pauta"
+              className={
+                onNovaPauta
+                  ? "inline-flex items-center justify-center rounded-md border-2 border-viva-green-hover bg-viva-green-hover px-4 py-2 text-sm font-bold text-white shadow-sm ring-2 ring-viva-green/40 ring-offset-2 ring-offset-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-viva-green"
+                  : "inline-flex items-center justify-center rounded-md border-2 border-viva-green bg-viva-green px-4 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:border-viva-green-hover hover:bg-viva-green-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-viva-green"
+              }
+              aria-current={onNovaPauta ? "page" : undefined}
+            >
+              + Nova Pauta
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <nav
+        aria-label="Navegação principal"
+        className="-mx-4 border-y border-viva-rule bg-viva-subnav px-4 py-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+      >
+        <div className="mx-auto flex flex-wrap items-center justify-center gap-x-6 gap-y-2 sm:gap-x-10 lg:gap-x-12">
           <Link
             href={CALENDARIO_PAUTAS_PATH}
             onClick={handleCalendarioHomeClick}
-            aria-label="Ir para o Calendário de pautas"
-            className="inline-block max-w-full cursor-pointer rounded-sm text-left transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400"
+            className={onCalendario ? subnavActive : subnavInactive}
+            aria-current={onCalendario ? "page" : undefined}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- SVG vetorial importado de assets */}
-            <img
-              src={logoVivaTaglineSrc}
-              alt=""
-              width={7418}
-              height={1175}
-              className="h-8 w-auto max-h-9 max-w-[min(100%,18rem)] object-contain object-left sm:h-10 sm:max-h-11 sm:max-w-[min(100%,22rem)] lg:max-w-[26rem]"
-            />
+            Calendário
           </Link>
-        </h1>
-        {session ? (
-          <p className="mt-2 text-sm">
-            <Link
-              href={`/admin?editar=${encodeURIComponent(session.userId)}`}
-              className="font-medium text-blue-700 underline-offset-2 hover:text-blue-900 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-            >
-              {(session.nome ?? "").trim() || session.email || "Meu cadastro"}
-            </Link>
-          </p>
-        ) : null}
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-3">
-        <Link
-          href={CALENDARIO_PAUTAS_PATH}
-          onClick={handleCalendarioHomeClick}
-          className={onCalendario ? outlineNavActive : outlineNavInactive}
-          aria-current={onCalendario ? "page" : undefined}
-        >
-          Calendário
-        </Link>
-        <Link
-          href="/ronda-rss"
-          className={onRadar ? outlineNavActive : outlineNavInactive}
-          aria-current={onRadar ? "page" : undefined}
-        >
-          Radar de Pautas
-        </Link>
-        <Link
-          href="/ultimas"
-          className={onUltimas ? outlineNavActive : outlineNavInactive}
-          aria-current={onUltimas ? "page" : undefined}
-        >
-          Últimas
-        </Link>
-        {session?.canManageEscala ? (
-          <>
-            <Link
-              href="/producao"
-              className={onProducao ? outlineNavActive : outlineNavInactive}
-              aria-current={onProducao ? "page" : undefined}
-            >
-              Produção
-            </Link>
-            <Link
-              href="/escala/plantoes"
-              className={onPlantoes ? outlineNavActive : outlineNavInactive}
-              aria-current={onPlantoes ? "page" : undefined}
-            >
-              Plantões
-            </Link>
-          </>
-        ) : null}
-        <Link
-          href="/admin"
-          className={onAdmin ? outlineNavActive : outlineNavInactive}
-          aria-current={onAdmin ? "page" : undefined}
-        >
-          Admin
-        </Link>
-        <Link
-          href="/nova-pauta"
-          className={
-            onNovaPauta
-              ? "inline-flex items-center justify-center rounded-md border-2 border-blue-800 bg-blue-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm ring-2 ring-blue-400/60 ring-offset-2 ring-offset-white transition-colors hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-              : "inline-flex items-center justify-center rounded-md bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-          }
-          aria-current={onNovaPauta ? "page" : undefined}
-        >
-          Nova Pauta
-        </Link>
-      </div>
-    </header>
+          <Link
+            href="/ronda-rss"
+            className={onRadar ? subnavActive : subnavInactive}
+            aria-current={onRadar ? "page" : undefined}
+          >
+            Radar de Pautas
+          </Link>
+          <Link
+            href="/ultimas"
+            className={onUltimas ? subnavActive : subnavInactive}
+            aria-current={onUltimas ? "page" : undefined}
+          >
+            Últimas
+          </Link>
+          {session?.canManageEscala ? (
+            <>
+              <Link
+                href="/producao"
+                className={onProducao ? subnavActive : subnavInactive}
+                aria-current={onProducao ? "page" : undefined}
+              >
+                Produção
+              </Link>
+              <Link
+                href="/escala/plantoes"
+                className={onPlantoes ? subnavActive : subnavInactive}
+                aria-current={onPlantoes ? "page" : undefined}
+              >
+                Plantões
+              </Link>
+            </>
+          ) : null}
+          <Link
+            href="/admin"
+            className={onAdmin ? subnavActive : subnavInactive}
+            aria-current={onAdmin ? "page" : undefined}
+          >
+            Admin
+          </Link>
+        </div>
+      </nav>
+    </div>
   );
 }

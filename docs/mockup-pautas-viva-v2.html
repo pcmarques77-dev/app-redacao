@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pautas Viva · Mockup Home LayoutV2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Roboto+Serif:ital,opsz,wght@0,8..144,300;0,8..144,400;0,8..144,600;1,8..144,300&family=Roboto:wght@300;400;500;700;900&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* ============================================================
+       Tokens oficiais do Portal Viva · layoutV2 (amdb_v2.css)
+       ============================================================ */
+    :root {
+      --space-chapeu-home: 8px;
+      --space-xs-v2: 15px;
+      --space-sm-v2: 25px;
+      --space-md-v2: 40px;
+      --space-lg-v2: 50px;
+      --space-xl-v2: 60px;
+
+      --verde-vivo: #005f6b;
+      --verde-vivo-hover: #004952;
+      --verde-vivo-tint: #f2f8f8;
+      --amarelo-vivo: #E6FF2A;
+      --branco: #ffffff;
+      --preto: #000000;
+      --texto-apoio: #6b6b6b;
+      --fio-v2: #e5e5e5;
+      --subnav-bg: #ededed;
+
+      /* Cores editoriais do Viva V2 mapeadas às 7 editorias ativas */
+      --ed-carreira: #ff9c02;
+      --ed-carreira-text: #a35a00;
+      --ed-carreira-bg: #fffaf2;
+
+      --ed-cidadania: #412ac0;
+      --ed-cidadania-text: #412ac0;
+      --ed-cidadania-bg: #f7f5ff;
+
+      --ed-cultura: #693780;
+      --ed-cultura-text: #693780;
+      --ed-cultura-bg: #faf6fc;
+
+      --ed-dinheiro: #217d4c;
+      --ed-dinheiro-text: #217d4c;
+      --ed-dinheiro-bg: #f3fbf7;
+
+      --ed-estilo: #005f6b;
+      --ed-estilo-text: #005f6b;
+      --ed-estilo-bg: #f2f8f8;
+
+      --ed-saude: #dd0000;
+      --ed-saude-text: #b80000;
+      --ed-saude-bg: #fff5f5;
+
+      --ed-tec: #1b8cb4;
+      --ed-tec-text: #136c8c;
+      --ed-tec-bg: #f2fafe;
+
+      --roboto: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --roboto-serif: "Roboto Serif", Georgia, "Times New Roman", serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--roboto);
+      background: var(--branco);
+      color: var(--preto);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* ============================================================
+       1. Header Oficial da Home (.v2-header) + Subnav (.v2-subnav)
+       ============================================================ */
+    .v2-header {
+      padding-block: 18px;
+      background-color: var(--branco);
+    }
+    .v2-header__inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding-inline: 24px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+    }
+    .v2-header__left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .v2-user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--preto);
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: #f5f5f5;
+    }
+    .v2-user-pill:hover { color: var(--verde-vivo); background: var(--verde-vivo-tint); }
+    .v2-user-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--verde-vivo);
+    }
+    .v2-header__logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .v2-header__logo img {
+      height: 50px;
+      width: auto;
+      display: block;
+    }
+    .v2-header__right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+    }
+
+    /* Subnav cinza horizontal idêntica à Home V2 */
+    .v2-subnav {
+      background: var(--subnav-bg);
+      margin-bottom: var(--space-sm-v2);
+    }
+    .v2-subnav__list {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 8px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 10px clamp(24px, 4vw, 52px);
+      list-style: none;
+    }
+    .v2-subnav__btn {
+      background: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      font-family: var(--roboto);
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--preto);
+      padding: 4px 2px;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .v2-subnav__btn:hover {
+      color: var(--verde-vivo);
+      border-bottom-color: var(--verde-vivo);
+    }
+    .v2-subnav__btn.is-active {
+      color: var(--verde-vivo);
+      font-weight: 700;
+      border-bottom-color: var(--verde-vivo);
+    }
+
+    /* ============================================================
+       3. Elementos Tipográficos e Divisórios da Home V2
+       ============================================================ */
+    .v2-container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 24px var(--space-xl-v2);
+    }
+
+    .linha-divisoria-padrao {
+      height: 5px;
+      width: 100%;
+      background-color: var(--fio-v2);
+      border: 0;
+      margin: var(--space-sm-v2) 0;
+    }
+
+    .v2-section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-xs-v2);
+      margin-bottom: var(--space-xs-v2);
+    }
+
+    /* Padrão exato do cabeçalho de editoria da Home V2 */
+    .v2-chapeu-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .linha-chapeu-editoria {
+      display: inline-block;
+      background-color: var(--verde-vivo);
+      height: 3px;
+      width: 37px;
+      margin-right: 0.75rem;
+      flex-shrink: 0;
+    }
+    .chapeu_editoria {
+      color: var(--verde-vivo);
+      font-size: 1.05rem;
+      line-height: 22px;
+      letter-spacing: 0.03em;
+      font-weight: 500;
+      text-transform: uppercase;
+    }
+    .titulo_editoria {
+      font-family: var(--roboto);
+      font-size: clamp(1.75rem, 3vw, 2.35rem);
+      line-height: 1.15;
+      font-weight: 900;
+      margin: 0;
+      color: var(--preto);
+    }
+    .texto_editoria {
+      font-family: var(--roboto-serif);
+      font-weight: 300;
+      font-style: italic;
+      font-size: 1.05rem;
+      color: #444;
+      margin: 6px 0 0;
+    }
+
+    /* Botões */
+    .v2-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: var(--roboto);
+      font-weight: 700;
+      font-size: 13px;
+      border-radius: 6px;
+      padding: 8px 15px;
+      border: 2px solid var(--verde-vivo);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background: var(--branco);
+      color: var(--verde-vivo);
+    }
+    .v2-btn:hover { background: var(--verde-vivo-tint); }
+    .v2-btn--solid {
+      background: var(--verde-vivo);
+      color: var(--branco);
+      border-color: var(--verde-vivo);
+    }
+    .v2-btn--solid:hover {
+      background: var(--verde-vivo-hover);
+      border-color: var(--verde-vivo-hover);
+    }
+    .v2-btn--ghost {
+      border-color: #d4d4d4;
+      color: var(--preto);
+      font-weight: 500;
+    }
+    .v2-btn--ghost:hover { border-color: var(--verde-vivo); color: var(--verde-vivo); }
+    .v2-btn--premium {
+      background: var(--amarelo-vivo);
+      color: var(--preto);
+      border-color: var(--preto);
+    }
+    .v2-btn--sm { padding: 6px 12px; font-size: 12px; }
+
+    /* Inputs e Selects */
+    .v2-input, .v2-select {
+      font-family: var(--roboto);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--preto);
+      background-color: var(--branco);
+      border: 1px solid #cccccc;
+      border-radius: 6px;
+      padding: 8px 12px;
+    }
+    .v2-select {
+      padding-right: 32px;
+      min-width: 200px;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M6 8l4 4 4-4' stroke='%23005f6b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 15px 15px;
+    }
+    .v2-input:focus, .v2-select:focus {
+      outline: 2px solid var(--verde-vivo);
+      outline-offset: 1px;
+    }
+
+    /* ============================================================
+       4. Telas
+       ============================================================ */
+    .app-screen { display: none; }
+    .app-screen.is-active { display: block; }
+
+    /* Barra de filtros aberta (estilo editorial, sem caixa pesada) */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: var(--space-xs-v2);
+      border-bottom: 1px solid var(--fio-v2);
+    }
+    .controls-selects { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .view-toggle {
+      display: inline-flex;
+      background: var(--subnav-bg);
+      border-radius: 6px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .view-toggle button {
+      border: 0;
+      background: transparent;
+      font-family: var(--roboto);
+      font-size: 13px;
+      font-weight: 500;
+      color: #444;
+      padding: 6px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .view-toggle button.is-active {
+      background: var(--verde-vivo);
+      color: var(--branco);
+      font-weight: 700;
+    }
+
+    /* Legenda */
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 18px;
+      padding: 12px 0;
+      border-bottom: 5px solid var(--fio-v2);
+      margin-bottom: var(--space-xs-v2);
+      font-size: 12px;
+    }
+    .legend-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .legend-label {
+      font-weight: 700; font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--texto-apoio); margin-right: 4px;
+    }
+    .ed-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      border: 1px solid #d9d9d9; background: var(--branco); color: var(--preto);
+      font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .ed-pill:hover { border-color: var(--verde-vivo); }
+    .ed-pill.is-selected { font-weight: 700; box-shadow: 0 0 0 2px var(--verde-vivo); }
+    .ed-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .status-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 11.5px; color: var(--texto-apoio); }
+    .status-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    /* Grade Calendário */
+    .cal-wrap {
+      border: 1px solid var(--fio-v2);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      border-bottom: 1px solid var(--fio-v2);
+      background: var(--subnav-bg);
+    }
+    .cal-weekday {
+      padding: 9px 10px;
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--preto); text-align: center; border-right: 1px solid var(--fio-v2);
+    }
+    .cal-weekday:last-child { border-right: 0; }
+    .cal-weekday.is-wknd { color: var(--verde-vivo); }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .cal-day {
+      min-height: 215px;
+      padding: 8px;
+      border-right: 1px solid var(--fio-v2);
+      border-bottom: 1px solid var(--fio-v2);
+      background: var(--branco);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .cal-day:nth-child(7n) { border-right: 0; }
+    .cal-day.is-today {
+      background: #fbfff2;
+      box-shadow: inset 0 4px 0 0 var(--amarelo-vivo);
+    }
+    .cal-day__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+    .cal-day__num { font-size: 13px; font-weight: 700; }
+    .cal-day.is-today .cal-day__num {
+      background: var(--verde-vivo); color: var(--branco);
+      padding: 2px 7px; border-radius: 999px; font-size: 12px;
+    }
+    .cal-day__today-badge {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      background: var(--amarelo-vivo); color: var(--preto); padding: 1px 6px; border-radius: 4px;
+    }
+
+    /* Cards de Pauta (Estilo A + Tipografia Roboto Bold/Black da Home) */
+    .pauta-card {
+      position: relative;
+      border: 1px solid var(--fio-v2);
+      border-left-width: 4px;
+      border-radius: 6px;
+      padding: 7px 8px;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.12s ease;
+    }
+    .pauta-card:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.07); }
+    .pauta-card.is-multi { box-shadow: inset 0 0 0 1px rgba(105, 55, 128, 0.35); }
+    .pauta-card__top { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 3px; }
+    .pauta-card__chapeu {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .pauta-card__more { font-size: 12px; color: var(--texto-apoio); }
+    .pauta-card__title {
+      font-family: var(--roboto);
+      font-size: 13px; font-weight: 700; line-height: 1.28; color: var(--preto);
+      margin: 0 0 4px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .pauta-card__reporter { font-size: 11px; color: var(--texto-apoio); margin-bottom: 5px; }
+    .pauta-card__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; }
+    .pauta-card__badges { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 10.5px; font-weight: 700; padding: 2px 7px;
+      border-radius: 999px; border: 1px solid transparent;
+    }
+    .multi-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 9.5px; font-weight: 700; text-transform: uppercase;
+      padding: 2px 6px; border-radius: 4px;
+      background: #f3e8ff; color: #693780; border: 1px solid #d8b4fe;
+    }
+    .pauta-card__date { font-size: 10px; color: var(--texto-apoio); font-variant-numeric: tabular-nums; }
+
+    /* Cards de Escala */
+    .escala-chip {
+      border-radius: 6px; padding: 5px 7px; font-size: 11px; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; border: 1px solid transparent;
+    }
+    .escala-chip--feriado { background: #fff3f3; border-color: #f5c2c2; color: #9b1c1c; }
+    .escala-chip--plantao { background: var(--amarelo-vivo); border-color: #c8df19; color: var(--preto); }
+    .escala-chip--streamyard { background: #eef6ff; border-color: #bfdbfe; color: #1e40af; }
+    .escala-chip--nota { background: #f4f4f4; border-color: var(--fio-v2); color: #333333; }
+
+    /* Tabelas */
+    .lista-wrap { display: none; overflow-x: auto; border: 1px solid var(--fio-v2); border-radius: 6px; }
+    .lista-wrap.is-visible { display: block; }
+    .cal-wrap.is-hidden { display: none; }
+
+    .v2-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .v2-table th {
+      text-align: left; padding: 12px 15px;
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--preto); border-bottom: 2px solid var(--fio-v2); background: var(--subnav-bg);
+    }
+    .v2-table td { padding: 14px 15px; border-bottom: 1px solid var(--fio-v2); vertical-align: middle; }
+    .v2-table tr:hover td { background: var(--verde-vivo-tint); }
+    .v2-table__title { font-weight: 700; font-size: 15px; color: var(--preto); margin-bottom: 2px; }
+
+    /* ============================================================
+       Radar de Pautas (estilo editorial da Home: cards + lista buletada)
+       ============================================================ */
+    .ronda-tabs {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      padding: 12px 0;
+      border-bottom: 5px solid var(--fio-v2);
+      margin-bottom: var(--space-xs-v2);
+    }
+    .ronda-tab {
+      font-family: var(--roboto); font-size: 13px; font-weight: 500;
+      padding: 6px 14px; border-radius: 999px;
+      border: 1px solid #d4d4d4; background: var(--branco); color: var(--preto); cursor: pointer;
+    }
+    .ronda-tab:hover { border-color: var(--verde-vivo); color: var(--verde-vivo); }
+    .ronda-tab.is-active { background: var(--verde-vivo); border-color: var(--verde-vivo); color: var(--branco); font-weight: 700; }
+
+    .ronda-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+      gap: var(--space-sm-v2);
+      margin-top: var(--space-xs-v2);
+    }
+    .ronda-card {
+      border-bottom: 1px solid var(--fio-v2);
+      padding-bottom: 16px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .ronda-card__source {
+      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--verde-vivo);
+    }
+    .ronda-card__title {
+      font-family: var(--roboto);
+      font-size: 19px; font-weight: 900; line-height: 1.25; margin: 4px 0 6px;
+    }
+    .ronda-card__title:hover { color: var(--verde-vivo); text-decoration: underline; }
+    .ronda-card__desc { font-size: 14px; line-height: 1.45; color: #444; margin: 0; }
+    .ronda-card__actions { display: flex; align-items: center; justify-content: space-between; padding-top: 6px; }
+    .trend-badge {
+      background: var(--amarelo-vivo); color: var(--preto);
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px;
+    }
+
+    /* ============================================================
+       Últimas (estilo lista buletada + chamada editorial da Home V2)
+       ============================================================ */
+    .ultimas-day-header {
+      padding: 14px 0 10px;
+      border-bottom: 5px solid var(--fio-v2);
+      margin-top: var(--space-sm-v2);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .ultimas-item {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--fio-v2);
+      display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: start;
+    }
+    .ultimas-time { font-size: 13px; font-weight: 700; color: var(--verde-vivo); font-variant-numeric: tabular-nums; padding-top: 3px; }
+    .ultimas-chapeu { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; margin-right: 8px; }
+    .ultimas-author { font-size: 12.5px; color: var(--texto-apoio); }
+    .ultimas-title {
+      font-family: var(--roboto); font-size: 20px; font-weight: 900; line-height: 1.25;
+      margin: 4px 0 6px; color: var(--preto); display: block;
+    }
+    .ultimas-title:hover { color: var(--verde-vivo); text-decoration: underline; }
+    .ultimas-lead { font-size: 14.5px; color: #444; line-height: 1.5; margin: 0; }
+
+    /* ============================================================
+       Produção (Hard News) & Plantões & Nova Pauta
+       ============================================================ */
+    .hn-form {
+      display: grid; grid-template-columns: 1fr 220px auto; gap: 12px;
+      padding: 16px; background: var(--subnav-bg); border-radius: 6px; margin-bottom: var(--space-xs-v2);
+      align-items: center;
+    }
+    @media (max-width: 780px) { .hn-form { grid-template-columns: 1fr; } }
+
+    .plantao-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: var(--space-xs-v2);
+    }
+    .plantao-weekend-card { border: 1px solid var(--fio-v2); border-radius: 6px; overflow: hidden; }
+    .plantao-weekend-card__head {
+      background: var(--verde-vivo); color: var(--branco); padding: 10px 14px;
+      font-weight: 700; font-size: 15px; display: flex; justify-content: space-between;
+    }
+    .plantao-weekend-card__body { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .plantao-slot {
+      border: 1px solid var(--fio-v2); border-left: 4px solid var(--amarelo-vivo);
+      border-radius: 6px; padding: 8px 10px; background: #fbfff2;
+    }
+    .plantao-slot__day { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--verde-vivo); }
+    .plantao-slot__person { font-size: 15px; font-weight: 700; margin: 2px 0; }
+    .plantao-slot__time { font-size: 12px; color: var(--texto-apoio); }
+
+    .v2-form-card { max-width: 780px; border: 1px solid var(--fio-v2); border-radius: 6px; padding: var(--space-sm-v2); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-xs-v2); }
+    .form-field { display: flex; flex-direction: column; gap: 6px; }
+    .form-field--full { grid-column: 1 / -1; }
+    .form-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--verde-vivo); }
+    @media (max-width: 680px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--preto); color: var(--branco);
+      padding: 12px 16px; border-radius: 6px; border-left: 4px solid var(--amarelo-vivo);
+      font-size: 13px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      opacity: 0; transform: translateY(10px); pointer-events: none; transition: all 0.2s ease; z-index: 50;
+    }
+    .toast.is-shown { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 980px) {
+      .v2-header__inner { grid-template-columns: 1fr; text-align: center; }
+      .v2-header__left, .v2-header__right { justify-content: center; }
+      .cal-weekdays { display: none; }
+      .cal-grid { grid-template-columns: 1fr; }
+      .cal-day { min-height: auto; border-right: 0; }
+      .ronda-list { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 1. HEADER CENTRALIZADO DA HOME V2 -->
+  <header class="v2-header">
+    <div class="v2-header__inner">
+      <div class="v2-header__left">
+        <a href="#admin" class="v2-user-pill" onclick="switchScreen('admin'); return false;">
+          <span class="v2-user-dot"></span>
+          Paulo César Martin · Editor
+        </a>
+      </div>
+
+      <div class="text-center">
+        <a href="#calendario" class="v2-header__logo" onclick="switchScreen('calendario'); return false;">
+          <img
+            src="./Portal Viva · Home (layoutV2 mockup)_files/logo_header_v2.svg"
+            alt="Portal Viva"
+          />
+        </a>
+      </div>
+
+      <div class="v2-header__right">
+        <button type="button" class="v2-btn v2-btn--solid" onclick="switchScreen('nova-pauta')">+ Nova Pauta</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 3. SUBNAV CINZA (#ededed) DA HOME V2 -->
+  <nav class="v2-subnav" aria-label="Navegação principal">
+    <ul class="v2-subnav__list" id="mainNav">
+      <li><button type="button" data-screen="calendario" class="v2-subnav__btn is-active" onclick="switchScreen('calendario')">Calendário</button></li>
+      <li><button type="button" data-screen="radar" class="v2-subnav__btn" onclick="switchScreen('radar')">Radar de Pautas</button></li>
+      <li><button type="button" data-screen="ultimas" class="v2-subnav__btn" onclick="switchScreen('ultimas')">Últimas</button></li>
+      <li><button type="button" data-screen="producao" class="v2-subnav__btn" onclick="switchScreen('producao')">Produção</button></li>
+      <li><button type="button" data-screen="plantoes" class="v2-subnav__btn" onclick="switchScreen('plantoes')">Plantões</button></li>
+      <li><button type="button" data-screen="admin" class="v2-subnav__btn" onclick="switchScreen('admin')">Admin</button></li>
+    </ul>
+  </nav>
+
+  <div class="v2-container">
+    <!-- ============================================================
+         TELA 1: CALENDÁRIO
+         ============================================================ -->
+    <main id="screen-calendario" class="app-screen is-active">
+      <div class="controls-bar">
+        <div class="controls-selects">
+          <select id="filtroReporter" class="v2-select" aria-label="Filtrar por jornalista">
+            <option value="Todos">Todos os Jornalistas</option>
+            <option value="Ana Beatriz">Ana Beatriz</option>
+            <option value="Carlos Eduardo">Carlos Eduardo</option>
+            <option value="Fernanda Lima">Fernanda Lima</option>
+            <option value="Rafael Souza">Rafael Souza</option>
+          </select>
+          <select id="filtroEditoria" class="v2-select" aria-label="Filtrar por editoria">
+            <option value="Todos">Todas as Editorias</option>
+            <option value="Carreira e Educação">Carreira e Educação</option>
+            <option value="Cidadania e Direitos">Cidadania e Direitos</option>
+            <option value="Cultura e Lazer">Cultura e Lazer</option>
+            <option value="Dinheiro">Dinheiro</option>
+            <option value="Estilo de Vida">Estilo de Vida</option>
+            <option value="Saúde e Bem Estar">Saúde e Bem Estar</option>
+            <option value="Tecnologia">Tecnologia</option>
+          </select>
+          <div style="display:inline-flex; gap:6px; align-items:center;" aria-label="Navegação de datas">
+            <button type="button" class="v2-btn v2-btn--ghost v2-btn--sm" onclick="showToast('Mês anterior: Novembro 2026')">← Nov</button>
+            <button type="button" class="v2-btn v2-btn--premium v2-btn--sm" onclick="showToast('Centraliza no dia de hoje (10/12)')">Hoje</button>
+            <button type="button" class="v2-btn v2-btn--ghost v2-btn--sm" onclick="showToast('Próximo mês: Janeiro 2027')">Jan →</button>
+          </div>
+        </div>
+
+        <div class="view-toggle">
+          <button type="button" id="btnViewCal" class="is-active" onclick="setView('cal')">Calendário</button>
+          <button type="button" id="btnViewLista" onclick="setView('lista')">Lista</button>
+        </div>
+      </div>
+
+      <div class="legend-bar">
+        <div class="legend-group" id="editoriaLegend">
+          <span class="legend-label">Editorias:</span>
+        </div>
+        <div class="status-legend">
+          <span class="legend-label">Status:</span>
+          <span class="status-legend-item"><span class="status-dot" style="background:#6b6b6b"></span>Sugerida</span>
+          <span class="status-legend-item"><span class="status-dot" style="background:#d97706"></span>Em produção</span>
+          <span class="status-legend-item"><span class="status-dot" style="background:#1b8cb4"></span>Pronto</span>
+          <span class="status-legend-item"><span class="status-dot" style="background:#217d4c"></span>Publicada</span>
+          <span class="multi-badge">▶ Multi</span>
+        </div>
+      </div>
+
+      <div id="calView" class="cal-wrap">
+        <div class="cal-weekdays">
+          <div class="cal-weekday">Seg</div>
+          <div class="cal-weekday">Ter</div>
+          <div class="cal-weekday">Qua</div>
+          <div class="cal-weekday">Qui</div>
+          <div class="cal-weekday">Sex</div>
+          <div class="cal-weekday is-wknd">Sáb</div>
+          <div class="cal-weekday is-wknd">Dom</div>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+
+      <div id="listaView" class="lista-wrap">
+        <table class="v2-table">
+          <thead>
+            <tr>
+              <th>Editoria</th>
+              <th>Pauta</th>
+              <th>Jornalista</th>
+              <th>Status</th>
+              <th>Prazo</th>
+            </tr>
+          </thead>
+          <tbody id="listaBody"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <!-- ============================================================
+         TELA 2: RADAR DE PAUTAS
+         ============================================================ -->
+    <main id="screen-radar" class="app-screen">
+      <div class="v2-section-head">
+        <div>
+          <div class="v2-chapeu-row">
+            <span class="linha-chapeu-editoria"></span>
+            <span class="chapeu_editoria">MONITORAMENTO &amp; FONTES</span>
+          </div>
+          <h1 class="titulo_editoria">Radar de Pautas</h1>
+          <p class="texto_editoria">Feeds oficiais, jornais, Google Trends e agendas ministeriais</p>
+        </div>
+        <button type="button" class="v2-btn v2-btn--solid" onclick="showToast('Atualizando snapshot do Radar de Pautas...')">
+          ↻ Atualizar Radar de Pautas
+        </button>
+      </div>
+
+      <div class="ronda-tabs" id="rondaTabs">
+        <button type="button" class="ronda-tab is-active" onclick="setRondaTab('gov', this)">Ronda Gov</button>
+        <button type="button" class="ronda-tab" onclick="setRondaTab('jornais', this)">Ronda Jornais</button>
+        <button type="button" class="ronda-tab" onclick="setRondaTab('trends', this)">Google Trends</button>
+        <button type="button" class="ronda-tab" onclick="setRondaTab('inss', this)">Ronda INSS</button>
+        <button type="button" class="ronda-tab" onclick="setRondaTab('longevidade', this)">Ronda Longevidade</button>
+        <button type="button" class="ronda-tab" onclick="setRondaTab('tech', this)">Ronda Tech</button>
+        <button type="button" class="ronda-tab" onclick="setRondaTab('ministros', this)">Agenda Ministros</button>
+      </div>
+
+      <div class="controls-bar" style="border-bottom:0; padding-bottom:0;">
+        <input type="search" id="rondaSearch" class="v2-input" style="min-width:280px" placeholder="Filtrar por título ou fonte..." oninput="renderRonda()" />
+        <span style="font-size:13px; color:var(--texto-apoio)">Atualizado hoje às 20h15 · <b id="rondaCount">3</b> itens</span>
+      </div>
+
+      <div class="ronda-list" id="rondaList"></div>
+    </main>
+
+    <!-- ============================================================
+         TELA 3: ÚLTIMAS
+         ============================================================ -->
+    <main id="screen-ultimas" class="app-screen">
+      <div class="v2-section-head">
+        <div>
+          <div class="v2-chapeu-row">
+            <span class="linha-chapeu-editoria"></span>
+            <span class="chapeu_editoria">PORTAL VIVA · PUBLICAÇÕES</span>
+          </div>
+          <h1 class="titulo_editoria">Últimas Reportagens</h1>
+          <p class="texto_editoria">Matérias publicadas nos últimos 2 dias · atualizado às 20h10</p>
+        </div>
+        <input type="search" id="ultimasSearch" class="v2-input" style="min-width:280px" placeholder="Buscar título ou repórter..." oninput="renderUltimas()" />
+      </div>
+
+      <hr class="linha-divisoria-padrao" />
+      <div class="legend-group" style="margin-bottom: 12px;" id="ultimasChips"></div>
+      <div id="ultimasFeed"></div>
+    </main>
+
+    <!-- ============================================================
+         TELA 4: PRODUÇÃO (HARD NEWS)
+         ============================================================ -->
+    <main id="screen-producao" class="app-screen">
+      <div class="v2-section-head">
+        <div>
+          <div class="v2-chapeu-row">
+            <span class="linha-chapeu-editoria"></span>
+            <span class="chapeu_editoria">FILA DIÁRIA</span>
+          </div>
+          <h1 class="titulo_editoria">Produção · Hard News</h1>
+          <p class="texto_editoria">Acompanhamento rápido de matérias do dia</p>
+        </div>
+      </div>
+
+      <hr class="linha-divisoria-padrao" />
+
+      <form class="hn-form" onsubmit="addHardNews(event)">
+        <input type="text" id="hnTitulo" class="v2-input" placeholder="Título provisório da matéria de hard news..." required />
+        <select id="hnReporter" class="v2-select">
+          <option value="Ana Beatriz">Ana Beatriz</option>
+          <option value="Carlos Eduardo">Carlos Eduardo</option>
+          <option value="Fernanda Lima">Fernanda Lima</option>
+          <option value="Rafael Souza">Rafael Souza</option>
+        </select>
+        <button type="submit" class="v2-btn v2-btn--solid">+ Adicionar à fila</button>
+      </form>
+
+      <div class="lista-wrap is-visible">
+        <table class="v2-table">
+          <thead>
+            <tr>
+              <th style="width:45%">Título</th>
+              <th>Jornalista</th>
+              <th>Status</th>
+              <th>Atualizado</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody id="hnBody"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <!-- ============================================================
+         TELA 5: PLANTÕES
+         ============================================================ -->
+    <main id="screen-plantoes" class="app-screen">
+      <div class="v2-section-head">
+        <div>
+          <div class="v2-chapeu-row">
+            <span class="linha-chapeu-editoria"></span>
+            <span class="chapeu_editoria">ESCALA DA REDAÇÃO</span>
+          </div>
+          <h1 class="titulo_editoria">Plantões de Fim de Semana</h1>
+          <p class="texto_editoria">Dezembro de 2026 · Escala de sábados e domingos</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="v2-btn v2-btn--ghost v2-btn--sm" onclick="showToast('Novembro 2026')">← Nov</button>
+          <button type="button" class="v2-btn v2-btn--premium v2-btn--sm">Dezembro 2026</button>
+          <button type="button" class="v2-btn v2-btn--ghost v2-btn--sm" onclick="showToast('Janeiro 2027')">Jan →</button>
+        </div>
+      </div>
+
+      <hr class="linha-divisoria-padrao" />
+
+      <div class="plantao-grid">
+        <article class="plantao-weekend-card">
+          <div class="plantao-weekend-card__head"><span>1º Fim de Semana</span><span>05–06 Dez</span></div>
+          <div class="plantao-weekend-card__body">
+            <div class="plantao-slot"><div class="plantao-slot__day">Sábado · 05/12</div><div class="plantao-slot__person">Ana Beatriz</div><div class="plantao-slot__time">09h00 – 15h00</div></div>
+            <div class="plantao-slot"><div class="plantao-slot__day">Domingo · 06/12</div><div class="plantao-slot__person">Carlos Eduardo</div><div class="plantao-slot__time">09h00 – 15h00</div></div>
+          </div>
+        </article>
+        <article class="plantao-weekend-card">
+          <div class="plantao-weekend-card__head"><span>2º Fim de Semana</span><span>12–13 Dez</span></div>
+          <div class="plantao-weekend-card__body">
+            <div class="plantao-slot"><div class="plantao-slot__day">Sábado · 12/12</div><div class="plantao-slot__person">Rafael Souza</div><div class="plantao-slot__time">09h00 – 15h00</div></div>
+            <div class="plantao-slot"><div class="plantao-slot__day">Domingo · 13/12</div><div class="plantao-slot__person">Fernanda Lima</div><div class="plantao-slot__time">09h00 – 15h00</div></div>
+          </div>
+        </article>
+        <article class="plantao-weekend-card">
+          <div class="plantao-weekend-card__head"><span>3º Fim de Semana</span><span>19–20 Dez</span></div>
+          <div class="plantao-weekend-card__body">
+            <div class="plantao-slot"><div class="plantao-slot__day">Sábado · 19/12</div><div class="plantao-slot__person">Carlos Eduardo</div><div class="plantao-slot__time">09h00 – 15h00</div></div>
+            <div class="plantao-slot"><div class="plantao-slot__day">Domingo · 20/12</div><div class="plantao-slot__person">Ana Beatriz</div><div class="plantao-slot__time">09h00 – 15h00</div></div>
+          </div>
+        </article>
+        <article class="plantao-weekend-card">
+          <div class="plantao-weekend-card__head"><span>Natal · Fim de Semana</span><span>26–27 Dez</span></div>
+          <div class="plantao-weekend-card__body">
+            <div class="plantao-slot"><div class="plantao-slot__day">Sábado · 26/12</div><div class="plantao-slot__person">Fernanda Lima</div><div class="plantao-slot__time">09h00 – 15h00</div></div>
+            <div class="plantao-slot"><div class="plantao-slot__day">Domingo · 27/12</div><div class="plantao-slot__person">Rafael Souza</div><div class="plantao-slot__time">09h00 – 15h00</div></div>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <!-- ============================================================
+         TELA 6: ADMIN
+         ============================================================ -->
+    <main id="screen-admin" class="app-screen">
+      <div class="v2-section-head">
+        <div>
+          <div class="v2-chapeu-row">
+            <span class="linha-chapeu-editoria"></span>
+            <span class="chapeu_editoria">GESTÃO DA EQUIPE</span>
+          </div>
+          <h1 class="titulo_editoria">Administração &amp; Jornalistas</h1>
+          <p class="texto_editoria">Cadastro da equipe, permissões de escala e visibilidade</p>
+        </div>
+        <button type="button" class="v2-btn v2-btn--solid" onclick="showToast('Abre modal de novo usuário')">+ Novo Jornalista</button>
+      </div>
+
+      <hr class="linha-divisoria-padrao" />
+
+      <div class="lista-wrap is-visible">
+        <table class="v2-table">
+          <thead><tr><th>Nome</th><th>E-mail</th><th>Função</th><th>Escala</th><th>Ação</th></tr></thead>
+          <tbody>
+            <tr><td><div class="v2-table__title">Paulo César Martin</div></td><td>paulo@viva.com.br</td><td><span class="status-badge" style="background:var(--amarelo-vivo);color:var(--preto);">Editor</span></td><td>Gerencia escala</td><td><button type="button" class="v2-btn v2-btn--sm" onclick="showToast('Editando Paulo César Martin')">Editar</button></td></tr>
+            <tr><td><div class="v2-table__title">Ana Beatriz</div></td><td>ana@viva.com.br</td><td><span class="status-badge" style="background:var(--verde-vivo-tint);color:var(--verde-vivo);border-color:rgba(0,95,107,.25);">Repórter</span></td><td>Ativa na lista</td><td><button type="button" class="v2-btn v2-btn--sm" onclick="showToast('Editando Ana Beatriz')">Editar</button></td></tr>
+            <tr><td><div class="v2-table__title">Carlos Eduardo</div></td><td>carlos@viva.com.br</td><td><span class="status-badge" style="background:var(--verde-vivo-tint);color:var(--verde-vivo);border-color:rgba(0,95,107,.25);">Repórter</span></td><td>Ativo na lista</td><td><button type="button" class="v2-btn v2-btn--sm" onclick="showToast('Editando Carlos Eduardo')">Editar</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+
+    <!-- ============================================================
+         TELA 7: NOVA PAUTA
+         ============================================================ -->
+    <main id="screen-nova-pauta" class="app-screen">
+      <div class="v2-section-head">
+        <div>
+          <div class="v2-chapeu-row">
+            <span class="linha-chapeu-editoria"></span>
+            <span class="chapeu_editoria">CRIAÇÃO DE PAUTA</span>
+          </div>
+          <h1 class="titulo_editoria">Nova Pauta</h1>
+          <p class="texto_editoria">Preencha os dados para incluir no calendário da redação</p>
+        </div>
+        <button type="button" class="v2-btn v2-btn--ghost" onclick="switchScreen('calendario')">← Voltar ao Calendário</button>
+      </div>
+
+      <hr class="linha-divisoria-padrao" />
+
+      <form class="v2-form-card" onsubmit="event.preventDefault(); showToast('Pauta salva no calendário!'); switchScreen('calendario');">
+        <div class="form-grid">
+          <div class="form-field form-field--full">
+            <label class="form-label" for="npTitulo">Título Provisório</label>
+            <input id="npTitulo" type="text" class="v2-input" placeholder="Ex.: Como consultar o calendário de pagamentos do INSS em 2027" required />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="npEditoria">Editoria</label>
+            <select id="npEditoria" class="v2-select">
+              <option value="">Selecione uma editoria</option>
+              <option>Carreira e Educação</option>
+              <option>Cidadania e Direitos</option>
+              <option>Cultura e Lazer</option>
+              <option>Dinheiro</option>
+              <option>Estilo de Vida</option>
+              <option>Saúde e Bem Estar</option>
+              <option>Tecnologia</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="npReporter">Jornalista</label>
+            <select id="npReporter" class="v2-select">
+              <option>Ana Beatriz</option>
+              <option>Carlos Eduardo</option>
+              <option>Fernanda Lima</option>
+              <option>Rafael Souza</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="npPrazo">Prazo (Deadline)</label>
+            <input id="npPrazo" type="date" class="v2-input" value="2026-12-15" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="npStatus">Status Inicial</label>
+            <select id="npStatus" class="v2-select">
+              <option>Sugerida</option>
+              <option>Em produção</option>
+              <option>Pronto</option>
+              <option>Publicada</option>
+            </select>
+          </div>
+          <div class="form-field form-field--full" style="flex-direction:row; align-items:center; gap:10px; padding:10px 12px; background:#faf6fc; border:1px solid #d8b4fe; border-radius:6px;">
+            <input type="checkbox" id="npMulti" />
+            <label for="npMulti" style="font-size:13px; font-weight:600; color:#693780;">Demanda Multimídia (Vídeo / Reels / Podcast)</label>
+          </div>
+          <div class="form-field form-field--full" style="flex-direction:row; justify-content:flex-end; gap:10px; margin-top:8px;">
+            <button type="button" class="v2-btn v2-btn--ghost" onclick="switchScreen('calendario')">Cancelar</button>
+            <button type="submit" class="v2-btn v2-btn--solid">Salvar Pauta</button>
+          </div>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const EDITORIAS = {
+      "Carreira e Educação": { short: "Carreira", accent: "#ff9c02", text: "#a35a00", bg: "#fffaf2" },
+      "Cidadania e Direitos": { short: "Cidadania", accent: "#412ac0", text: "#412ac0", bg: "#f7f5ff" },
+      "Cultura e Lazer": { short: "Cultura", accent: "#693780", text: "#693780", bg: "#faf6fc" },
+      "Dinheiro": { short: "Dinheiro", accent: "#217d4c", text: "#217d4c", bg: "#f3fbf7" },
+      "Estilo de Vida": { short: "Estilo de Vida", accent: "#005f6b", text: "#005f6b", bg: "#f2f8f8" },
+      "Saúde e Bem Estar": { short: "Saúde", accent: "#dd0000", text: "#b80000", bg: "#fff5f5" },
+      "Tecnologia": { short: "Tecnologia", accent: "#1b8cb4", text: "#136c8c", bg: "#f2fafe" }
+    };
+
+    const STATUS_MAP = {
+      "Sugerida": { dot: "#6b6b6b", bg: "#f4f4f4", border: "#dcdcdc", text: "#404040" },
+      "Em produção": { dot: "#d97706", bg: "#fef3c7", border: "#fcd34d", text: "#92400e" },
+      "Pronto": { dot: "#1b8cb4", bg: "#e6f6fc", border: "#9cd8ee", text: "#0e5a75" },
+      "Publicada": { dot: "#217d4c", bg: "#e7f6ee", border: "#9ad7b7", text: "#165c37" }
+    };
+
+    const DAYS = [
+      {
+        num: "07", escalas: [],
+        pautas: [
+          { id: 1, editoria: "Saúde e Bem Estar", titulo: "Maior concentração de alterações na tireoide ocorre entre 40 e 65 anos", reporter: "Ana Beatriz", status: "Publicada", prazo: "07/12", multi: false },
+          { id: 2, editoria: "Dinheiro", titulo: "Calendário do 13º do INSS: veja quem recebe a segunda parcela nesta semana", reporter: "Carlos Eduardo", status: "Publicada", prazo: "07/12", multi: true }
+        ]
+      },
+      {
+        num: "08", escalas: [{ tipo: "feriado", texto: "Feriado: N. Sra. da Conceição" }],
+        pautas: [
+          { id: 3, editoria: "Cidadania e Direitos", titulo: "Novas regras da prova de vida digital: como consultar pelo Meu INSS", reporter: "Fernanda Lima", status: "Pronto", prazo: "08/12", multi: false }
+        ]
+      },
+      {
+        num: "09", escalas: [{ tipo: "streamyard", texto: "Live Streamyard · 15h" }],
+        pautas: [
+          { id: 4, editoria: "Tecnologia", titulo: "Golpe do falso suporte bancário cresce no WhatsApp; saiba bloquear", reporter: "Rafael Souza", status: "Em produção", prazo: "09/12", multi: true },
+          { id: 5, editoria: "Cultura e Lazer", titulo: "Virada cultural de verão anuncia programação gratuita em parques", reporter: "Ana Beatriz", status: "Pronto", prazo: "09/12", multi: false }
+        ]
+      },
+      {
+        num: "10", today: true, escalas: [{ tipo: "nota", texto: "Reunião de pauta às 10h30" }],
+        pautas: [
+          { id: 6, editoria: "Estilo de Vida", titulo: "Viajar no verão sem estourar o orçamento: rotas econômicas pelo Sudeste", reporter: "Fernanda Lima", status: "Em produção", prazo: "10/12", multi: true },
+          { id: 7, editoria: "Carreira e Educação", titulo: "Concursos previstos para 2027 com salários acima de R$ 12 mil", reporter: "Carlos Eduardo", status: "Sugerida", prazo: "10/12", multi: false }
+        ]
+      },
+      {
+        num: "11", escalas: [],
+        pautas: [
+          { id: 8, editoria: "Saúde e Bem Estar", titulo: "'Menopausa tem sotaque': estudo vai investigar impactos nas brasileiras", reporter: "Ana Beatriz", status: "Em produção", prazo: "11/12", multi: false },
+          { id: 9, editoria: "Dinheiro", titulo: "Revisão da vida toda e teto do INSS: o que muda na prática em 2027", reporter: "Carlos Eduardo", status: "Sugerida", prazo: "11/12", multi: false }
+        ]
+      },
+      {
+        num: "12", escalas: [{ tipo: "plantao", texto: "Plantão: Rafael Souza" }],
+        pautas: [
+          { id: 10, editoria: "Cultura e Lazer", titulo: "Estreias do fim de semana nos streamings para maratonar em família", reporter: "Rafael Souza", status: "Pronto", prazo: "12/12", multi: false }
+        ]
+      },
+      {
+        num: "13", escalas: [{ tipo: "plantao", texto: "Plantão: Fernanda Lima" }],
+        pautas: [
+          { id: 11, editoria: "Estilo de Vida", titulo: "Receitas leves de ceia para quem quer evitar excessos no fim de ano", reporter: "Fernanda Lima", status: "Sugerida", prazo: "13/12", multi: false }
+        ]
+      }
+    ];
+
+    const RONDA_ITEMS = {
+      gov: [
+        { fonte: "Ministério da Saúde", hora: "19h40", titulo: "Campanha de vacinação contra gripe é ampliada para maiores de 50 anos em todo o país", desc: "Doses ficam disponíveis nas UBS até o final de janeiro sem necessidade de agendamento." },
+        { fonte: "Ministério da Previdência", hora: "18h15", titulo: "INSS libera calendário oficial de pagamentos de 2027 para aposentados e pensionistas", desc: "Datas seguem o número final do benefício, começando em 25 de janeiro." },
+        { fonte: "Agência Brasil", hora: "17h05", titulo: "Governo publica portaria que simplifica portabilidade de crédito consignado", desc: "Nova regra reduz prazo de transferência entre bancos para até 3 dias úteis." }
+      ],
+      jornais: [
+        { fonte: "Folha de S.Paulo", hora: "19h50", titulo: "Planos de saúde individuais terão reajuste médio menor que o previsto para 2027", desc: "Projeção considera queda na sinistralidade entre beneficiários acima de 60 anos." },
+        { fonte: "O Globo", hora: "18h30", titulo: "Turismo doméstico bate recorde de reservas para o verão com alta na terceira idade", desc: "Destinos do litoral nordestino e serra gaúcha lideram buscas." }
+      ],
+      trends: [
+        { fonte: "Google Trends", hora: "20h05", badge: "100 mil+ buscas", titulo: "13º salário do INSS segunda parcela", desc: "Interesse disparou 340% nas últimas 6 horas em todo o Brasil." },
+        { fonte: "Google Trends", hora: "19h20", badge: "50 mil+ buscas", titulo: "Novo golpe do Pix agendado", desc: "Buscas relacionadas a como cancelar ou contestar transferências suspeitas." }
+      ],
+      inss: [
+        { fonte: "Gov.br / INSS", hora: "16h50", titulo: "Como emitir o informe de rendimentos pelo aplicativo Meu INSS em 3 passos", desc: "Documento já está disponível para conferência prévia do IR 2027." }
+      ],
+      longevidade: [
+        { fonte: "OMS / Saúde", hora: "15h30", titulo: "Estudo aponta que caminhadas de 25 minutos reduzem risco cardiovascular após os 55 anos", desc: "Pesquisa acompanhou 14 mil adultos durante cinco anos." }
+      ],
+      tech: [
+        { fonte: "Tecnoblog", hora: "18h10", titulo: "WhatsApp ganha filtro nativo contra chamadas de números desconhecidos no Brasil", desc: "Recurso começa a ser liberado gradualmente no Android e iOS." }
+      ],
+      ministros: [
+        { fonte: "e-Agendas · Saúde", hora: "Amanhã · 10h", titulo: "Ministro participa de coletiva sobre mutirão de cirurgias eletivas no SUS", desc: "Transmissão ao vivo prevista no canal oficial do ministério." }
+      ]
+    };
+
+    const ULTIMAS_ITEMS = [
+      { dia: "Hoje, 10 de dezembro", hora: "19h32", editoria: "Saúde e Bem Estar", autor: "Ana Beatriz", titulo: "Maior concentração de alterações na tireoide ocorre entre 40 e 65 anos", lead: "Embora qualquer indivíduo possa desenvolver doença tireoidiana, endocrinologistas apontam grupos que demandam vigilância anual." },
+      { dia: "Hoje, 10 de dezembro", hora: "16h15", editoria: "Dinheiro", autor: "Carlos Eduardo", titulo: "Calendário do 13º do INSS: veja quem recebe a segunda parcela nesta semana", lead: "Pagamentos seguem o último dígito do cartão do benefício para segurados que recebem acima de um salário mínimo." },
+      { dia: "Hoje, 10 de dezembro", hora: "11h40", editoria: "Tecnologia", autor: "Rafael Souza", titulo: "Golpe do falso suporte bancário cresce no WhatsApp; veja como se proteger", lead: "Criminosos usam fotos de atendentes reais para pedir compartilhamento de tela em chamadas de vídeo." },
+      { dia: "Ontem, 9 de dezembro", hora: "18h05", editoria: "Cultura e Lazer", autor: "Ana Beatriz", titulo: "Marina Sena lota o Anhangabaú e faz até chuva parar em show gratuito", lead: "Apresentação abriu a programação de verão da capital paulista com repertório de sucessos." },
+      { dia: "Ontem, 9 de dezembro", hora: "14h20", editoria: "Estilo de Vida", autor: "Fernanda Lima", titulo: "Viajar no friozinho ou no verão: melhores datas e preços para economizar", lead: "Levantamento mostra diferença de até 42% nas tarifas aéreas fora dos feriados prolongados." }
+    ];
+
+    const HARD_NEWS = [
+      { id: 1, titulo: "INSS antecipa análise de auxílio-doença por atestado médico digital", reporter: "Carlos Eduardo", status: "Em produção", hora: "há 18 min" },
+      { id: 2, titulo: "Anvisa aprova novo medicamento oral para controle de colesterol", reporter: "Ana Beatriz", status: "Pronto", hora: "há 42 min" },
+      { id: 3, titulo: "Banco Central libera consulta de valores esquecidos com novo acesso Gov.br", reporter: "Fernanda Lima", status: "Publicada", hora: "há 2h" }
+    ];
+
+    let activeEditoria = "Todos";
+    let activeReporter = "Todos";
+    let activeRondaTab = "gov";
+    let activeUltimasEd = null;
+
+    function switchScreen(screenId) {
+      document.querySelectorAll(".app-screen").forEach((el) => el.classList.remove("is-active"));
+      const target = document.getElementById("screen-" + screenId);
+      if (target) target.classList.add("is-active");
+
+      document.querySelectorAll("#mainNav .v2-subnav__btn").forEach((btn) => {
+        btn.classList.toggle("is-active", btn.dataset.screen === screenId);
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderLegend() {
+      const container = document.getElementById("editoriaLegend");
+      const label = container.querySelector(".legend-label");
+      container.innerHTML = "";
+      container.appendChild(label);
+
+      Object.entries(EDITORIAS).forEach(([name, theme]) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ed-pill" + (activeEditoria === name ? " is-selected" : "");
+        btn.style.background = activeEditoria === name ? theme.bg : "#ffffff";
+        btn.style.borderColor = activeEditoria === name ? theme.accent : "#d9d9d9";
+        btn.innerHTML = `<span class="ed-dot" style="background:${theme.accent}"></span><span>${theme.short}</span>`;
+        btn.onclick = () => {
+          activeEditoria = activeEditoria === name ? "Todos" : name;
+          document.getElementById("filtroEditoria").value = activeEditoria;
+          renderCalAndList();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function matchesFilters(pauta) {
+      const okEd = activeEditoria === "Todos" || pauta.editoria === activeEditoria;
+      const okRep = activeReporter === "Todos" || pauta.reporter === activeReporter;
+      return okEd && okRep;
+    }
+
+    function renderCalAndList() {
+      renderLegend();
+      const grid = document.getElementById("calGrid");
+      grid.innerHTML = "";
+
+      DAYS.forEach((day) => {
+        const cell = document.createElement("div");
+        cell.className = "cal-day" + (day.today ? " is-today" : "");
+        cell.innerHTML = `
+          <div class="cal-day__head">
+            <span class="cal-day__num">${day.num}</span>
+            ${day.today ? '<span class="cal-day__today-badge">Hoje</span>' : ""}
+          </div>
+        `;
+
+        day.escalas.forEach((esc) => {
+          const chip = document.createElement("div");
+          chip.className = `escala-chip escala-chip--${esc.tipo}`;
+          chip.textContent = esc.texto;
+          cell.appendChild(chip);
+        });
+
+        day.pautas.filter(matchesFilters).forEach((p) => {
+          const ed = EDITORIAS[p.editoria];
+          const st = STATUS_MAP[p.status];
+          const card = document.createElement("article");
+          card.className = "pauta-card" + (p.multi ? " is-multi" : "");
+          card.style.background = ed.bg;
+          card.style.borderLeftColor = ed.accent;
+          card.onclick = () => showToast(`Pauta #${p.id}: "${p.titulo}" (${p.status})`);
+          card.innerHTML = `
+            <div class="pauta-card__top">
+              <span class="pauta-card__chapeu" style="color:${ed.text}">${ed.short}</span>
+              <span class="pauta-card__more">⋯</span>
+            </div>
+            <h3 class="pauta-card__title">${p.titulo}</h3>
+            <div class="pauta-card__reporter">${p.reporter}</div>
+            <div class="pauta-card__footer">
+              <div class="pauta-card__badges">
+                <span class="status-badge" style="background:${st.bg};border-color:${st.border};color:${st.text}">
+                  <span class="status-dot" style="background:${st.dot}"></span>${p.status}
+                </span>
+                ${p.multi ? '<span class="multi-badge">▶ Multi</span>' : ""}
+              </div>
+              <span class="pauta-card__date">${p.prazo}</span>
+            </div>
+          `;
+          cell.appendChild(card);
+        });
+
+        grid.appendChild(cell);
+      });
+
+      const tbody = document.getElementById("listaBody");
+      tbody.innerHTML = "";
+      DAYS.flatMap((d) => d.pautas).filter(matchesFilters).forEach((p) => {
+        const ed = EDITORIAS[p.editoria];
+        const st = STATUS_MAP[p.status];
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><span class="ed-pill" style="background:${ed.bg};border-color:${ed.accent};color:${ed.text};cursor:default;"><span class="ed-dot" style="background:${ed.accent}"></span>${ed.short}</span></td>
+          <td><div class="v2-table__title">${p.titulo}</div>${p.multi ? '<span class="multi-badge">▶ Demanda Multimídia</span>' : ""}</td>
+          <td>${p.reporter}</td>
+          <td><span class="status-badge" style="background:${st.bg};border-color:${st.border};color:${st.text}"><span class="status-dot" style="background:${st.dot}"></span>${p.status}</span></td>
+          <td style="font-variant-numeric:tabular-nums;color:#6b6b6b;">${p.prazo}/2026</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function setView(mode) {
+      document.getElementById("calView").classList.toggle("is-hidden", mode === "lista");
+      document.getElementById("listaView").classList.toggle("is-visible", mode === "lista");
+      document.getElementById("btnViewCal").classList.toggle("is-active", mode !== "lista");
+      document.getElementById("btnViewLista").classList.toggle("is-active", mode === "lista");
+    }
+
+    function setRondaTab(tabId, btn) {
+      activeRondaTab = tabId;
+      document.querySelectorAll("#rondaTabs .ronda-tab").forEach((b) => b.classList.remove("is-active"));
+      btn.classList.add("is-active");
+      renderRonda();
+    }
+
+    function renderRonda() {
+      const q = (document.getElementById("rondaSearch").value || "").toLowerCase();
+      const items = (RONDA_ITEMS[activeRondaTab] || []).filter(
+        (it) => !q || it.titulo.toLowerCase().includes(q) || it.fonte.toLowerCase().includes(q)
+      );
+      document.getElementById("rondaCount").textContent = items.length;
+      const list = document.getElementById("rondaList");
+      list.innerHTML = "";
+      items.forEach((it) => {
+        const card = document.createElement("article");
+        card.className = "ronda-card";
+        card.innerHTML = `
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="ronda-card__source">${it.fonte}</span>
+              <span style="font-size:12px;color:var(--texto-apoio)">${it.hora}</span>
+            </div>
+            <h2 class="ronda-card__title"><a href="#radar" onclick="showToast('Abre matéria original em nova aba'); return false;">${it.titulo}</a></h2>
+            <p class="ronda-card__desc">${it.desc}</p>
+          </div>
+          <div class="ronda-card__actions">
+            ${it.badge ? `<span class="trend-badge">${it.badge}</span>` : `<span style="font-size:11.5px;color:var(--texto-apoio)">Sugestão do Radar</span>`}
+            <button type="button" class="v2-btn v2-btn--sm" onclick="pautarDoRadar('${it.titulo.replace(/'/g, "\\'")}')">+ Pautar</button>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function pautarDoRadar(titulo) {
+      document.getElementById("npTitulo").value = titulo;
+      switchScreen("nova-pauta");
+      showToast("Título preenchido em Nova Pauta!");
+    }
+
+    function renderUltimas() {
+      const chipsWrap = document.getElementById("ultimasChips");
+      chipsWrap.innerHTML = "";
+      ["Todas", ...Object.keys(EDITORIAS)].forEach((ed) => {
+        const isAll = ed === "Todas";
+        const active = (isAll && activeUltimasEd === null) || activeUltimasEd === ed;
+        const theme = EDITORIAS[ed];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ed-pill" + (active ? " is-selected" : "");
+        btn.innerHTML = theme ? `<span class="ed-dot" style="background:${theme.accent}"></span><span>${theme.short}</span>` : "Todas";
+        btn.onclick = () => {
+          activeUltimasEd = isAll ? null : (activeUltimasEd === ed ? null : ed);
+          renderUltimas();
+        };
+        chipsWrap.appendChild(btn);
+      });
+
+      const q = (document.getElementById("ultimasSearch").value || "").toLowerCase();
+      const filtered = ULTIMAS_ITEMS.filter((it) => {
+        if (activeUltimasEd && it.editoria !== activeUltimasEd) return false;
+        if (!q) return true;
+        return it.titulo.toLowerCase().includes(q) || it.autor.toLowerCase().includes(q);
+      });
+
+      const feed = document.getElementById("ultimasFeed");
+      feed.innerHTML = "";
+      const groups = {};
+      filtered.forEach((it) => {
+        groups[it.dia] = groups[it.dia] || [];
+        groups[it.dia].push(it);
+      });
+
+      Object.entries(groups).forEach(([dia, list]) => {
+        const sec = document.createElement("section");
+        sec.innerHTML = `<div class="ultimas-day-header"><span style="font-weight:900;font-size:18px;">${dia}</span><span style="font-size:12px;font-weight:700;color:var(--verde-vivo);">${list.length} reportagens</span></div>`;
+        list.forEach((it) => {
+          const theme = EDITORIAS[it.editoria];
+          const row = document.createElement("article");
+          row.className = "ultimas-item";
+          row.innerHTML = `
+            <div class="ultimas-time">${it.hora}</div>
+            <div>
+              <div>
+                <span class="ultimas-chapeu" style="color:${theme.text}">${theme.short}</span>
+                <span class="ultimas-author">Por ${it.autor}</span>
+              </div>
+              <a href="#ultimas" class="ultimas-title" onclick="showToast('Abre reportagem no Portal Viva'); return false;">${it.titulo}</a>
+              <p class="ultimas-lead">${it.lead}</p>
+            </div>
+          `;
+          sec.appendChild(row);
+        });
+        feed.appendChild(sec);
+      });
+    }
+
+    function renderHardNews() {
+      const tbody = document.getElementById("hnBody");
+      tbody.innerHTML = "";
+      HARD_NEWS.forEach((item) => {
+        const st = STATUS_MAP[item.status];
+        const tr = document.createElement("tr");
+        tr.style.borderLeft = `4px solid ${st.dot}`;
+        tr.innerHTML = `
+          <td><div class="v2-table__title">${item.titulo}</div></td>
+          <td>${item.reporter}</td>
+          <td><span class="status-badge" style="background:${st.bg};border-color:${st.border};color:${st.text}"><span class="status-dot" style="background:${st.dot}"></span>${item.status}</span></td>
+          <td style="font-size:12px;color:var(--texto-apoio)">${item.hora}</td>
+          <td><button type="button" class="v2-btn v2-btn--sm" onclick="cycleHnStatus(${item.id})">Avançar status</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function addHardNews(e) {
+      e.preventDefault();
+      const titulo = document.getElementById("hnTitulo").value.trim();
+      const reporter = document.getElementById("hnReporter").value;
+      if (!titulo) return;
+      HARD_NEWS.unshift({ id: Date.now(), titulo, reporter, status: "Em produção", hora: "agora" });
+      document.getElementById("hnTitulo").value = "";
+      renderHardNews();
+      showToast("Adicionada à fila de Hard News!");
+    }
+
+    function cycleHnStatus(id) {
+      const order = ["Em produção", "Pronto", "Publicada"];
+      const item = HARD_NEWS.find((x) => x.id === id);
+      if (!item) return;
+      item.status = order[(order.indexOf(item.status) + 1) % order.length];
+      renderHardNews();
+      showToast(`Status atualizado para "${item.status}"`);
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("is-shown");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("is-shown"), 2500);
+    }
+
+    document.getElementById("filtroEditoria").addEventListener("change", (e) => {
+      activeEditoria = e.target.value;
+      renderCalAndList();
+    });
+    document.getElementById("filtroReporter").addEventListener("change", (e) => {
+      activeReporter = e.target.value;
+      renderCalAndList();
+    });
+
+    renderCalAndList();
+    renderRonda();
+    renderUltimas();
+    renderHardNews();
+  </script>
+</body>
+</html>

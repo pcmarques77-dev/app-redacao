@@ -322,13 +322,20 @@ function AdminUsuariosPageContent({
   );
 
   return (
-    <div className="min-h-screen bg-slate-100/80">
+    <div className="min-h-screen bg-white">
       <div className="mx-auto w-full max-w-page px-4 py-10 sm:px-6 lg:px-8">
         <PautasAppHeader session={headerSession} />
-        <div className="mb-3 mt-6">
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+        <div className="mb-4 mt-2">
+          <div className="mb-1 flex items-center gap-3">
+            <span className="viva-chapeu-line" aria-hidden />
+            <span className="text-sm font-medium uppercase tracking-wide text-viva-green">
+              Gestão da Equipe
+            </span>
+          </div>
+          <h1 className="text-2xl font-black tracking-tight text-black sm:text-3xl">
             Admin
           </h1>
+          <hr className="viva-rule mt-4" />
         </div>
 
         {banner && (

@@ -11,7 +11,7 @@ export default async function Home() {
   ]);
 
   return (
-    <main className="min-h-screen bg-slate-100/80">
+    <main className="min-h-screen bg-white">
       <PautasDashboard
         headerSession={headerSession}
         initialDashboard={

@@ -208,29 +208,36 @@ export default function NovaPautaPage() {
     !sessionReady || (privilegedSession && loadingReporters);
 
   return (
-    <div className="min-h-screen bg-slate-100/80">
+    <div className="min-h-screen bg-white">
       <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-4 py-8 sm:px-6 lg:max-w-3xl lg:px-8">
         <div className="mb-6">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-viva-green transition-colors hover:text-viva-green-hover"
           >
             <span aria-hidden>←</span> Voltar
           </Link>
         </div>
 
         <div className="flex flex-1 flex-col justify-center pb-12">
-          <header className="mb-8 text-center">
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+          <header className="mb-6">
+            <div className="mb-1 flex items-center gap-3">
+              <span className="viva-chapeu-line" aria-hidden />
+              <span className="text-sm font-medium uppercase tracking-wide text-viva-green">
+                Criação de Pauta
+              </span>
+            </div>
+            <h1 className="text-3xl font-black tracking-tight text-black">
               Nova pauta
             </h1>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="mt-1 font-serif text-sm font-light italic text-[#444]">
               Preencha os dados para registrar uma nova pauta na redação.
             </p>
+            <hr className="viva-rule mt-4" />
           </header>
 
           <section
-            className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+            className="rounded-lg border border-viva-rule bg-white p-6"
             aria-labelledby="nova-pauta-form-heading"
           >
             <h2 id="nova-pauta-form-heading" className="sr-only">
@@ -406,7 +413,7 @@ export default function NovaPautaPage() {
                         (reporters.length === 0 || !reporterId.trim())) ||
                       (!privilegedSession && !sessionCtx?.userId)
                     }
-                    className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="rounded-md bg-viva-green px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-viva-green-hover disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {salvandoPauta ? "Salvando…" : "Salvar"}
                   </button>

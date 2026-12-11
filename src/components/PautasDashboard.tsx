@@ -1151,12 +1151,12 @@ function PautasCalendar({
 
   return (
     <>
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3">
+      <div className="overflow-hidden rounded-lg border border-viva-rule bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-viva-rule bg-[#fafafa] px-4 py-3">
         <button
           type="button"
           onClick={rolling ? onPrevHorizon : onPrevMonth}
-          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+          className="rounded-md border border-[#d4d4d4] bg-white px-3 py-1.5 text-sm font-medium text-black transition-colors hover:border-viva-green hover:text-viva-green"
         >
           {rolling ? "← Semanas anteriores" : "← Mês anterior"}
         </button>
@@ -1164,7 +1164,7 @@ function PautasCalendar({
           <button
             type="button"
             onClick={onToday}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+            className="rounded-md border-2 border-black bg-viva-yellow px-3 py-1 text-sm font-bold text-black transition hover:brightness-95"
           >
             Hoje
           </button>
@@ -1182,18 +1182,20 @@ function PautasCalendar({
         <button
           type="button"
           onClick={rolling ? onNextHorizon : onNextMonth}
-          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+          className="rounded-md border border-[#d4d4d4] bg-white px-3 py-1.5 text-sm font-medium text-black transition-colors hover:border-viva-green hover:text-viva-green"
         >
           {rolling ? "Próximas semanas →" : "Próximo mês →"}
         </button>
         </div>
         {controlsContent}
         {legendContent}
-          <div className="grid grid-cols-7 gap-px border-b border-slate-200 bg-slate-200">
-            {weekLabels.map((w) => (
+          <div className="grid grid-cols-7 gap-px border-b border-viva-rule bg-viva-rule">
+            {weekLabels.map((w, idx) => (
               <div
                 key={w}
-                className="bg-slate-100 px-1 py-2 text-center text-xs font-semibold uppercase tracking-wide text-slate-600"
+                className={`bg-viva-subnav px-1 py-2 text-center text-xs font-bold uppercase tracking-wide ${
+                  idx >= 5 ? "text-viva-green" : "text-black"
+                }`}
               >
                 {w}
               </div>
@@ -2680,7 +2682,7 @@ export function PautasDashboard({
 
   const controlsLinha = (
     <div
-      className="flex flex-col items-center justify-between gap-4 border-b border-slate-200 px-[15px] py-3 md:flex-row"
+      className="flex flex-col items-center justify-between gap-4 border-b border-viva-rule px-[15px] py-3 md:flex-row"
       role="search"
       aria-label="Filtros e visualização"
     >
@@ -2689,7 +2691,7 @@ export function PautasDashboard({
           id="filtro-reporter"
           value={filtroReporter}
           onChange={(e) => setFiltroReporter(e.target.value)}
-          className="w-full min-w-0 rounded-lg border border-slate-300 bg-white py-2.5 pl-3 pr-[10px] text-sm text-slate-900 shadow-sm transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 md:w-56"
+          className="w-full min-w-0 rounded-md border border-[#cccccc] bg-white py-2 pl-3 pr-[10px] text-sm font-medium text-black transition-colors focus:border-viva-green focus:outline-none focus:ring-2 focus:ring-viva-green/30 md:w-56"
         >
           <option value="Todos">Todos os Jornalistas</option>
           {opcoesReportersFiltro.map((nome) => (
@@ -2702,7 +2704,7 @@ export function PautasDashboard({
           id="filtro-editoria"
           value={filtroEditoria}
           onChange={(e) => setFiltroEditoria(e.target.value)}
-          className="w-full min-w-0 rounded-lg border border-slate-300 bg-white py-2.5 pl-3 pr-[10px] text-sm text-slate-900 shadow-sm transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 md:w-56"
+          className="w-full min-w-0 rounded-md border border-[#cccccc] bg-white py-2 pl-3 pr-[10px] text-sm font-medium text-black transition-colors focus:border-viva-green focus:outline-none focus:ring-2 focus:ring-viva-green/30 md:w-56"
         >
           <option value="Todos">Todas as Editorias</option>
           {opcoesEditorias.map((ed) => (
@@ -2714,7 +2716,7 @@ export function PautasDashboard({
       </div>
       <div className="flex w-full flex-wrap items-center justify-end gap-4 md:w-auto">
         <div
-          className="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5 shadow-inner"
+          className="inline-flex rounded-md bg-viva-subnav p-0.5"
           role="group"
           aria-label="Alternar entre calendário e lista"
         >
@@ -2722,10 +2724,10 @@ export function PautasDashboard({
             type="button"
             onClick={() => setViewMode("calendario")}
             aria-pressed={viewMode === "calendario"}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-sm transition-colors ${
               viewMode === "calendario"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-viva-green font-bold text-white"
+                : "font-medium text-[#444] hover:text-black"
             }`}
           >
             <svg
@@ -2748,10 +2750,10 @@ export function PautasDashboard({
             type="button"
             onClick={() => setViewMode("lista")}
             aria-pressed={viewMode === "lista"}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-sm transition-colors ${
               viewMode === "lista"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-viva-green font-bold text-white"
+                : "font-medium text-[#444] hover:text-black"
             }`}
           >
             <svg
@@ -2777,7 +2779,7 @@ export function PautasDashboard({
 
   const calendarLegendLinha = (
     <div
-      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 bg-slate-50/70 px-[15px] py-2 text-xs text-slate-600"
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b-[5px] border-viva-rule bg-[#fafafa] px-[15px] py-2.5 text-xs text-[#6b6b6b]"
       aria-label="Legenda e filtro rápido por editoria"
     >
       <div className="flex flex-wrap items-center gap-1.5">
@@ -2803,8 +2805,8 @@ export function PautasDashboard({
                 borderColor: selected ? theme.accent : "#e2e8f0",
                 color: selected ? theme.pillText : "#334155",
               }}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 ${
-                selected ? "font-semibold ring-2 ring-blue-500/40" : "font-medium"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] transition hover:border-viva-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-viva-green ${
+                selected ? "font-bold ring-2 ring-viva-green" : "font-medium"
               }`}
             >
               <span

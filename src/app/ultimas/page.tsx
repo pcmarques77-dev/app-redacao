@@ -50,14 +50,21 @@ export default async function UltimasPage() {
   const headerSession = await loadPautasHeaderSession();
 
   return (
-    <main className="min-h-screen bg-slate-100/80">
+    <main className="min-h-screen bg-white">
       <div className="mx-auto max-w-page px-4 py-10 sm:px-6 lg:px-8">
         <PautasAppHeader session={headerSession} />
-        <div className="mt-6 max-w-5xl">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+        <div className="mt-2 max-w-5xl">
+          <div className="mb-1 flex items-center gap-3">
+            <span className="viva-chapeu-line" aria-hidden />
+            <span className="text-sm font-medium uppercase tracking-wide text-viva-green">
+              Portal Viva · Publicações
+            </span>
+          </div>
+          <h1 className="text-3xl font-black tracking-tight text-black">
             Últimas
           </h1>
-          <div className="mt-5">
+          <hr className="viva-rule my-5" />
+          <div>
             <Suspense fallback={<UltimasCarregando />}>
               <UltimasConteudo />
             </Suspense>

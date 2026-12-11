@@ -355,10 +355,16 @@ export function HardNewsQueue() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900">
+          <div className="mb-1 flex items-center gap-3">
+            <span className="viva-chapeu-line" aria-hidden />
+            <span className="text-sm font-medium uppercase tracking-wide text-viva-green">
+              Fila Diária
+            </span>
+          </div>
+          <h2 className="text-2xl font-black tracking-tight text-black">
             Fila de produção
           </h2>
-          <p className="mt-0.5 text-sm text-slate-600">
+          <p className="mt-0.5 font-serif text-sm font-light italic text-[#444]">
             Hard news em produção — quem está produzindo cada reportagem.
           </p>
         </div>
@@ -387,7 +393,9 @@ export function HardNewsQueue() {
         </ul>
       </div>
 
-      <div className="rounded-md border border-slate-200 bg-slate-50/80 px-3 py-2.5">
+      <hr className="viva-rule" />
+
+      <div className="rounded-md border border-viva-rule bg-viva-subnav/70 px-3 py-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:gap-4">
           <form
             onSubmit={onSubmit}
@@ -439,7 +447,7 @@ export function HardNewsQueue() {
               type="submit"
               disabled={salvando}
               suppressHydrationWarning
-              className="inline-flex items-center justify-center rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center justify-center rounded-md bg-viva-green px-4 py-1.5 text-sm font-bold text-white transition-colors hover:bg-viva-green-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-viva-green disabled:cursor-not-allowed disabled:opacity-60"
             >
               {salvando ? "Adicionando…" : "Adicionar"}
             </button>
@@ -574,7 +582,7 @@ export function HardNewsQueue() {
           <div className="hidden overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm md:block">
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead className="bg-slate-50">
+                <thead className="bg-viva-subnav">
                   <tr>
                     <th scope="col" className="w-10 whitespace-nowrap px-2 py-2">
                       <input

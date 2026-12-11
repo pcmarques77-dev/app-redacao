@@ -310,7 +310,7 @@ export function RondaClient({
   }, [showMainNavRow, showPautasAppHeader]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100/90">
+    <div className="min-h-screen bg-white">
       <div className="mx-auto max-w-page px-4 py-10 sm:px-6 lg:px-8">
         {showPautasAppHeader ? (
           <PautasAppHeader session={headerSession} />
@@ -372,7 +372,7 @@ export function RondaClient({
 
         {tabMode && roundTabs.length > 0 ? (
           <div
-            className={`mb-6 flex flex-wrap gap-2${showPautasAppHeader ? " mt-6" : ""}`}
+            className={`mb-5 flex flex-wrap gap-2 border-b-[5px] border-viva-rule pb-4${showPautasAppHeader ? " mt-2" : ""}`}
             role="tablist"
             aria-label="Escolher ronda"
           >
@@ -387,8 +387,8 @@ export function RondaClient({
                   onClick={() => setActiveRoundId(t.id)}
                   className={
                     active
-                      ? "rounded-lg border-2 border-teal-600 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-900 shadow-sm"
-                      : "rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
+                      ? "rounded-full border border-viva-green bg-viva-green px-4 py-1.5 text-sm font-bold text-white"
+                      : "rounded-full border border-[#d4d4d4] bg-white px-4 py-1.5 text-sm font-medium text-black transition hover:border-viva-green hover:text-viva-green"
                   }
                 >
                   {t.label}
@@ -413,7 +413,7 @@ export function RondaClient({
                     console.error("[RondaClient] atualizar (botão):", e);
                   });
                 }}
-                className="rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-md bg-viva-green px-5 py-2.5 text-sm font-bold text-white transition hover:bg-viva-green-hover disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {carregandoLista
                   ? pushSnapshotOnAtualizar
