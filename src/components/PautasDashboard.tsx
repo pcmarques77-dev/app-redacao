@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -35,6 +34,7 @@ import {
 import {
   createPautaAction,
   deletePautasAction,
+  getPautaDetailAction,
   listReportersForSessionAction,
   updatePautaAction,
 } from "@/app/actions/pautas";
@@ -1386,7 +1386,6 @@ export function PautasDashboard({
   headerSession?: PautasHeaderSession | null;
   initialDashboard?: DashboardInitialData | null;
 }) {
-  const router = useRouter();
   const [pautas, setPautas] = useState<PautaRow[]>(
     () => (initialDashboard?.pautas ?? []) as PautaRow[]
   );
@@ -1492,6 +1491,7 @@ export function PautasDashboard({
   const [modalTitulo, setModalTitulo] = useState("");
   const [modalResumo, setModalResumo] = useState("");
   const [modalSaving, setModalSaving] = useState(false);
+  const [modalDeleting, setModalDeleting] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
   const [modalReporters, setModalReporters] = useState<ModalReporterOption[]>([]);
   const [modalReportersLoading, setModalReportersLoading] = useState(false);
@@ -1511,6 +1511,11 @@ export function PautasDashboard({
   const [escalaFormDirty, setEscalaFormDirty] = useState(false);
   const [escalaSaving, setEscalaSaving] = useState(false);
   const [editingEscala, setEditingEscala] = useState<EscalaRow | null>(null);
+  const [editingPauta, setEditingPauta] = useState<PautaRow | null>(null);
+  const [editingPautaFontesOrig, setEditingPautaFontesOrig] = useState("");
+  const [editingPautaFontesLoaded, setEditingPautaFontesLoaded] =
+    useState(false);
+  const editingPautaIdRef = useRef<string | null>(null);
 
   const escalaFormInitial = useMemo((): EscalaInitialValues | undefined => {
     if (!editingEscala?.usuario_id?.trim()) return undefined;
@@ -1654,13 +1659,42 @@ export function PautasDashboard({
 
   const handleCalendarioPautaChipClick = useCallback(
     (p: PautaRow) => {
-      if (!sessionCtx || canManagePauta(p)) {
-        router.push(`/pauta/${p.id}`);
-      } else {
+      if (!canManagePauta(p)) {
         setPautaCalendarioSomenteLeitura(p);
+        return;
       }
+      const ymd = parseDeadlineToYmd(p.deadline) ?? dateToYmd(new Date());
+      const tipos = p.tipos_multimidia ?? [];
+      setPautaCalendarioSomenteLeitura(null);
+      setEditingEscala(null);
+      setEditingPauta(p);
+      editingPautaIdRef.current = p.id;
+      setEditingPautaFontesOrig("");
+      setEditingPautaFontesLoaded(false);
+      setSelectedDate(ymd);
+      setModalTitulo(p.titulo_provisorio?.trim() ?? "");
+      setModalResumo("");
+      setModalReporterId(p.reporter_id?.trim() ?? "");
+      setModalEditoria(p.editoria?.trim() ?? "");
+      setModalStatus(p.status);
+      setModalMultimidia(p.demanda_multimidia === true || tipos.length > 0);
+      setModalTiposMultimidia(tipos);
+      setModalError(null);
+      setModalReportersError(null);
+      setModalTab("pauta");
+      setEscalaFormDirty(false);
+      setEscalaSaving(false);
+      setIsModalOpen(true);
+      void getPautaDetailAction(p.id).then((res) => {
+        if (editingPautaIdRef.current !== p.id) return;
+        if (!res.ok) return;
+        const fontes = res.row.fontes?.trim() ?? "";
+        setModalResumo(fontes);
+        setEditingPautaFontesOrig(fontes);
+        setEditingPautaFontesLoaded(true);
+      });
     },
-    [canManagePauta, router, sessionCtx]
+    [canManagePauta]
   );
 
   const privilegedSession = useMemo(
@@ -2423,23 +2457,43 @@ export function PautasDashboard({
     setModalMultimidia(false);
     setModalTiposMultimidia([]);
     setModalSaving(false);
+    setModalDeleting(false);
     setModalError(null);
     setModalReportersError(null);
     setModalTab("pauta");
     setEscalaFormDirty(false);
     setEscalaSaving(false);
     setEditingEscala(null);
+    setEditingPauta(null);
+    setEditingPautaFontesOrig("");
+    setEditingPautaFontesLoaded(false);
+    editingPautaIdRef.current = null;
   }, []);
 
   const requestCloseDayModal = useCallback(() => {
-    if (modalSaving || escalaSaving) return;
-    const pautaDirty =
-      modalTitulo.trim() !== "" ||
-      modalResumo.trim() !== "" ||
-      modalReporterId.trim() !== "" ||
-      modalEditoria.trim() !== "" ||
-      modalMultimidia ||
-      modalTiposMultimidia.length > 0;
+    if (modalSaving || modalDeleting || escalaSaving) return;
+    const origTipos = editingPauta?.tipos_multimidia ?? [];
+    const origMultimidia =
+      editingPauta != null &&
+      (editingPauta.demanda_multimidia === true || origTipos.length > 0);
+    const origDeadline = editingPauta
+      ? parseDeadlineToYmd(editingPauta.deadline)
+      : null;
+    const pautaDirty = editingPauta
+      ? modalTitulo.trim() !== (editingPauta.titulo_provisorio?.trim() ?? "") ||
+        modalResumo.trim() !== editingPautaFontesOrig.trim() ||
+        modalReporterId.trim() !== (editingPauta.reporter_id?.trim() ?? "") ||
+        modalEditoria.trim() !== (editingPauta.editoria?.trim() ?? "") ||
+        modalStatus !== editingPauta.status ||
+        modalMultimidia !== origMultimidia ||
+        modalTiposMultimidia.join("|") !== origTipos.join("|") ||
+        (selectedDate ?? "") !== (origDeadline ?? "")
+      : modalTitulo.trim() !== "" ||
+        modalResumo.trim() !== "" ||
+        modalReporterId.trim() !== "" ||
+        modalEditoria.trim() !== "" ||
+        modalMultimidia ||
+        modalTiposMultimidia.length > 0;
     if (pautaDirty || escalaFormDirty) {
       if (
         !window.confirm(
@@ -2452,13 +2506,18 @@ export function PautasDashboard({
     closeNovaPautaModal();
   }, [
     modalSaving,
+    modalDeleting,
     escalaSaving,
     modalTitulo,
     modalResumo,
     modalReporterId,
     modalEditoria,
+    modalStatus,
     modalMultimidia,
     modalTiposMultimidia,
+    selectedDate,
+    editingPauta,
+    editingPautaFontesOrig,
     escalaFormDirty,
     closeNovaPautaModal,
   ]);
@@ -2488,6 +2547,10 @@ export function PautasDashboard({
   const handleCalendarDayClick = useCallback((ymd: string) => {
     setSelectedDate(ymd);
     setEditingEscala(null);
+    setEditingPauta(null);
+    editingPautaIdRef.current = null;
+    setEditingPautaFontesOrig("");
+    setEditingPautaFontesLoaded(false);
     setModalTitulo("");
     setModalResumo("");
     setModalReporterId("");
@@ -2505,6 +2568,10 @@ export function PautasDashboard({
 
   const handleEscalaCardClick = useCallback(
     (row: EscalaRow, dayYmd: string) => {
+      setEditingPauta(null);
+      editingPautaIdRef.current = null;
+      setEditingPautaFontesOrig("");
+      setEditingPautaFontesLoaded(false);
       if (isStreamyardTipo(row.tipo)) {
         if (!sessionCtx) return;
         if (
@@ -2643,22 +2710,37 @@ export function PautasDashboard({
       }
       setModalError(null);
       setModalSaving(true);
-      const insertRes = await createPautaAction({
-        titulo_provisorio: titulo,
-        fontes: modalResumo.trim() || null,
-        deadline: selectedDate,
-        reporter_id: assignOtherReporters
-          ? modalReporterId.trim()
-          : sessionCtx.userId,
-        editoria: editoriaTrim,
-        status: modalStatus,
-        arquivos_urls: [],
-        demanda_multimidia: modalMultimidia,
-        tipos_multimidia: modalMultimidia ? modalTiposMultimidia : [],
-      });
+      const reporterId = assignOtherReporters
+        ? modalReporterId.trim()
+        : sessionCtx.userId;
+      const tipos = modalMultimidia ? modalTiposMultimidia : [];
+      const saveRes = editingPauta
+        ? await updatePautaAction(editingPauta.id, {
+            titulo_provisorio: titulo,
+            ...(editingPautaFontesLoaded
+              ? { fontes: modalResumo.trim() || null }
+              : {}),
+            deadline: selectedDate,
+            reporter_id: reporterId,
+            editoria: editoriaTrim,
+            status: modalStatus,
+            demanda_multimidia: modalMultimidia,
+            tipos_multimidia: tipos,
+          })
+        : await createPautaAction({
+            titulo_provisorio: titulo,
+            fontes: modalResumo.trim() || null,
+            deadline: selectedDate,
+            reporter_id: reporterId,
+            editoria: editoriaTrim,
+            status: modalStatus,
+            arquivos_urls: [],
+            demanda_multimidia: modalMultimidia,
+            tipos_multimidia: tipos,
+          });
       setModalSaving(false);
-      if (!insertRes.ok) {
-        setModalError(insertRes.error || "Não foi possível salvar a pauta.");
+      if (!saveRes.ok) {
+        setModalError(saveRes.error || "Não foi possível salvar a pauta.");
         return;
       }
       closeNovaPautaModal();
@@ -2667,6 +2749,8 @@ export function PautasDashboard({
     [
       closeNovaPautaModal,
       refreshDashboardData,
+      editingPauta,
+      editingPautaFontesLoaded,
       modalEditoria,
       modalReporterId,
       modalResumo,
@@ -2679,6 +2763,33 @@ export function PautasDashboard({
       sessionCtx,
     ]
   );
+
+  const handleExcluirPautaModal = useCallback(async () => {
+    if (!editingPauta || modalSaving || modalDeleting) return;
+    if (
+      !window.confirm(
+        "Excluir esta pauta? Esta ação não pode ser desfeita."
+      )
+    ) {
+      return;
+    }
+    setModalError(null);
+    setModalDeleting(true);
+    const delRes = await deletePautasAction([editingPauta.id]);
+    setModalDeleting(false);
+    if (!delRes.ok) {
+      setModalError(delRes.error || "Não foi possível excluir a pauta.");
+      return;
+    }
+    closeNovaPautaModal();
+    void refreshDashboardData();
+  }, [
+    closeNovaPautaModal,
+    editingPauta,
+    modalDeleting,
+    modalSaving,
+    refreshDashboardData,
+  ]);
 
   const controlsLinha = (
     <div
@@ -3221,6 +3332,7 @@ export function PautasDashboard({
             if (
               e.target === e.currentTarget &&
               !modalSaving &&
+              !modalDeleting &&
               !escalaSaving
             ) {
               requestCloseDayModal();
@@ -3246,12 +3358,13 @@ export function PautasDashboard({
                 onClick={() => requestCloseDayModal()}
                 className="shrink-0 rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400 disabled:cursor-not-allowed disabled:opacity-50"
                 aria-label="Fechar"
-                disabled={modalSaving || escalaSaving}
+                disabled={modalSaving || modalDeleting || escalaSaving}
               >
                 ×
               </button>
             </div>
 
+            {editingPauta ? null : (
             <div
               className="mt-4 flex gap-1 border-b border-slate-200"
               role="tablist"
@@ -3330,11 +3443,12 @@ export function PautasDashboard({
                 </button>
               ) : null}
             </div>
+            )}
 
             {modalTab === "pauta" && (
               <>
                 <p className="mt-3 text-sm text-slate-600">
-                  Prazo:{" "}
+                  {editingPauta ? "Editar pauta — prazo: " : "Prazo: "}
                   <span className="font-medium text-slate-800">
                     {formatDeadlinePtBR(selectedDate)}
                   </span>
@@ -3360,7 +3474,7 @@ export function PautasDashboard({
                       type="text"
                       value={modalTitulo}
                       onChange={(e) => setModalTitulo(e.target.value)}
-                      disabled={modalSaving}
+                      disabled={modalSaving || modalDeleting}
                       autoFocus
                       className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:bg-slate-50 disabled:opacity-70"
                       placeholder="Título provisório"
@@ -3377,7 +3491,7 @@ export function PautasDashboard({
                       id="modal-pauta-resumo"
                       value={modalResumo}
                       onChange={(e) => setModalResumo(e.target.value)}
-                      disabled={modalSaving}
+                      disabled={modalSaving || modalDeleting}
                       rows={3}
                       className="mt-1 w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:bg-slate-50 disabled:opacity-70"
                       placeholder="Resumo ou notas rápidas"
@@ -3407,6 +3521,7 @@ export function PautasDashboard({
                         onChange={(e) => setModalReporterId(e.target.value)}
                         disabled={
                           modalSaving ||
+                          modalDeleting ||
                           modalReportersLoading ||
                           modalReporters.length === 0
                         }
@@ -3443,12 +3558,16 @@ export function PautasDashboard({
                       id="modal-pauta-editoria"
                       value={modalEditoria}
                       onChange={(e) => setModalEditoria(e.target.value)}
-                      disabled={modalSaving}
+                      disabled={modalSaving || modalDeleting}
                       required
                       className="mt-1 w-full rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-[10px] text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-70"
                     >
                       <option value="">{EDITORIA_PLACEHOLDER}</option>
-                      {EDITORIA_OPTIONS.map((ed) => (
+                      {(modalEditoria.trim() &&
+                      !EDITORIA_OPTIONS.includes(modalEditoria.trim())
+                        ? [modalEditoria.trim(), ...EDITORIA_OPTIONS]
+                        : EDITORIA_OPTIONS
+                      ).map((ed) => (
                         <option key={ed} value={ed}>
                           {ed}
                         </option>
@@ -3468,7 +3587,7 @@ export function PautasDashboard({
                       onChange={(e) =>
                         setModalStatus(e.target.value as PautaStatus)
                       }
-                      disabled={modalSaving}
+                      disabled={modalSaving || modalDeleting}
                       className="mt-1 w-full rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-[10px] text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-70"
                     >
                       {STATUS_OPTIONS.map(({ value, label }) => (
@@ -3482,7 +3601,7 @@ export function PautasDashboard({
                     idPrefix="modal-pauta"
                     checked={modalMultimidia}
                     selected={modalTiposMultimidia}
-                    disabled={modalSaving}
+                    disabled={modalSaving || modalDeleting}
                     onCheckedChange={(next) => {
                       setModalMultimidia(next);
                       if (!next) setModalTiposMultimidia([]);
@@ -3500,29 +3619,53 @@ export function PautasDashboard({
                       id="modal-pauta-data"
                       type="date"
                       value={selectedDate}
-                      readOnly
-                      disabled
-                      aria-readonly="true"
-                      className="mt-1 w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-700"
+                      readOnly={!editingPauta}
+                      disabled={modalSaving || modalDeleting || !editingPauta}
+                      aria-readonly={!editingPauta}
+                      onChange={(e) => {
+                        if (!editingPauta) return;
+                        const next = e.target.value.trim();
+                        if (next) setSelectedDate(next);
+                      }}
+                      className={
+                        editingPauta
+                          ? "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:bg-slate-50 disabled:opacity-70"
+                          : "mt-1 w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-700"
+                      }
                     />
                   </div>
                   <div className="flex flex-wrap justify-end gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => requestCloseDayModal()}
-                      disabled={modalSaving}
+                      disabled={modalSaving || modalDeleting}
                       className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400 disabled:opacity-60"
                     >
                       Cancelar
                     </button>
                     <button
                       type="submit"
-                      disabled={modalSaving}
+                      disabled={modalSaving || modalDeleting}
                       className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-60"
                     >
                       {modalSaving ? "Salvando…" : "Salvar"}
                     </button>
                   </div>
+                  {editingPauta ? (
+                    <div className="border-t border-slate-200 pt-4">
+                      <button
+                        type="button"
+                        onClick={() => void handleExcluirPautaModal()}
+                        disabled={modalSaving || modalDeleting}
+                        className="rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm font-medium text-red-800 shadow-sm transition-colors hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {modalDeleting ? "Excluindo…" : "Excluir pauta"}
+                      </button>
+                      <p className="mt-2 text-xs text-slate-500">
+                        Remove o registro do painel. Não é possível desfazer.
+                      </p>
+                    </div>
+                  ) : null}
                 </form>
               </>
             )}

@@ -39,7 +39,7 @@ const FALLBACK_EDITORIA_THEME: EditoriaColorTheme = {
   pillBorder: "#cbd5e1",
 };
 
-/** Paleta editorial Viva V2 das 7 editorias ativas (WCAG AA >= 4,5:1 no texto). */
+/** Paleta editorial Viva V2 das editorias ativas (WCAG AA >= 4,5:1 no texto). */
 const EDITORIA_THEME_BY_KEY: Record<string, EditoriaColorTheme> = {
   "carreira e educacao": {
     short: "Carreira",
@@ -96,6 +96,14 @@ const EDITORIA_THEME_BY_KEY: Record<string, EditoriaColorTheme> = {
     pillBg: "#e0f2fe",
     pillText: "#136c8c",
     pillBorder: "#7dd3fc",
+  },
+  viagem: {
+    short: "Viagem",
+    accent: "#c2410c",
+    tintBg: "#fff7f3",
+    pillBg: "#ffedd5",
+    pillText: "#9a3412",
+    pillBorder: "#fdba74",
   },
 };
 

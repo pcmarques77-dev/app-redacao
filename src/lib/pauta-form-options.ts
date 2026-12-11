@@ -8,6 +8,7 @@ const EDITORIAS: readonly string[] = [
   "Tecnologia",
   "Cidadania e Direitos",
   "Carreira e Educação",
+  "Viagem",
 ];
 
 export const EDITORIA_PLACEHOLDER = "Selecione uma editoria";
