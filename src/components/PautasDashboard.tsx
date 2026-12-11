@@ -493,7 +493,6 @@ function PautasCalendar({
   onCommitMonth,
   onPrevHorizon,
   onNextHorizon,
-  onToday,
   pautasPorDia,
   escalas,
   onDropDeadline,
@@ -519,7 +518,6 @@ function PautasCalendar({
   onCommitMonth: (year: number, monthIndex: number) => void;
   onPrevHorizon: () => void;
   onNextHorizon: () => void;
-  onToday: () => void;
   pautasPorDia: Map<string, PautaRow[]>;
   escalas: EscalaRow[];
   onDropDeadline: (pautaId: string, targetDayYmd: string) => void | Promise<void>;
@@ -1161,13 +1159,6 @@ function PautasCalendar({
           {rolling ? "← Semanas anteriores" : "← Mês anterior"}
         </button>
         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={onToday}
-            className="rounded-md border-2 border-black bg-viva-yellow px-3 py-1 text-sm font-bold text-black transition hover:brightness-95"
-          >
-            Hoje
-          </button>
           <PlannerMonthPicker
             year={pickerYear}
             monthIndex={pickerMonthIndex}
@@ -3300,7 +3291,6 @@ export function PautasDashboard({
               onNextHorizon={() =>
                 setCalendarHorizonStart((d) => addDaysLocal(d, 7))
               }
-              onToday={goCalendarToday}
               pautasPorDia={pautasPorDia}
               escalas={escalas}
               onDropDeadline={handleCalendarDeadlineDrop}
