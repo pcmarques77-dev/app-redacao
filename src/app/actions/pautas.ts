@@ -3,7 +3,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { getAdminActor } from "@/app/actions/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { notifyEditorsDemandaMultimidia } from "@/lib/demanda-multimidia-email";
 import {
   PAUTA_ACCESS_DENIED,
   coercePautaStatus,
@@ -677,21 +676,6 @@ export async function createPautaAction(
 
   if (error) return { ok: false, error: error.message };
 
-  if (demanda.demanda_multimidia && !actor.ocultoLista) {
-    const { data: repRow } = await admin
-      .from("usuarios")
-      .select("nome, email")
-      .eq("id", reporter_id)
-      .maybeSingle();
-    const reporterNome =
-      reporterNomeVisivel(repRow)?.nome?.trim() || "—";
-    await notifyEditorsDemandaMultimidia(admin, {
-      titulo: titulo,
-      reporterNome,
-      formatos: demanda.tipos_multimidia,
-    });
-  }
-
   return { ok: true };
 }
 
@@ -793,35 +777,6 @@ export async function updatePautaAction(
     .eq("id", pautaId);
 
   if (upErr) return { ok: false, error: upErr.message };
-
-  if (sanitized.demanda_multimidia === true && !actor.ocultoLista) {
-    const { data: pRow } = await admin
-      .from("pautas")
-      .select(
-        "titulo_provisorio, tipos_multimidia, reporter:usuarios!pautas_reporter_id_fkey(nome, email)"
-      )
-      .eq("id", pautaId)
-      .maybeSingle();
-
-    if (pRow) {
-      const titulo = (pRow as { titulo_provisorio?: string | null })
-        .titulo_provisorio?.trim() || "Sem título";
-      const formatos = coerceTiposMultimidia(
-        (pRow as { tipos_multimidia?: unknown }).tipos_multimidia
-      );
-      const rep = (
-        pRow as {
-          reporter?: { nome?: string | null; email?: string | null } | null;
-        }
-      ).reporter;
-      const reporterNome = reporterNomeVisivel(rep)?.nome?.trim() || "—";
-      await notifyEditorsDemandaMultimidia(admin, {
-        titulo,
-        reporterNome,
-        formatos,
-      });
-    }
-  }
 
   return { ok: true };
 }
