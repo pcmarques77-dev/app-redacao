@@ -14,8 +14,8 @@ import {
   ESCALA_TIPO_AGENDA,
 } from "@/lib/escala-constants";
 import {
-  EDITORIA_OPTIONS,
   EDITORIA_PLACEHOLDER,
+  getEditoriaOptions,
 } from "@/lib/pauta-form-options";
 
 export type AgendaInitialValues = {
@@ -41,7 +41,7 @@ function serialize(titulo: string, editoria: string) {
 export function AgendaForm({
   defaultDateYmd,
   initialAgenda,
-  editoriaOptions = EDITORIA_OPTIONS,
+  editoriaOptions = getEditoriaOptions(),
   onSuccess,
   onDirtyChange,
   onSavingChange,

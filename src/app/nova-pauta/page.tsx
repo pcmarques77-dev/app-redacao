@@ -16,8 +16,8 @@ import {
   listReportersForSessionAction,
 } from "@/app/actions/pautas";
 import {
-  EDITORIA_OPTIONS,
   EDITORIA_PLACEHOLDER,
+  getEditoriaOptions,
   STATUS_OPTIONS,
 } from "@/lib/pauta-form-options";
 import type { PautaStatus, TipoMultimidia } from "@/lib/pautas-shared";
@@ -311,7 +311,7 @@ export default function NovaPautaPage() {
                     className="mt-1 w-full rounded-md border border-slate-300 bg-white py-2 pl-3 pr-[10px] text-sm shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
                   >
                     <option value="">{EDITORIA_PLACEHOLDER}</option>
-                    {EDITORIA_OPTIONS.map((opt) => (
+                    {getEditoriaOptions().map((opt) => (
                       <option key={opt} value={opt}>
                         {opt}
                       </option>

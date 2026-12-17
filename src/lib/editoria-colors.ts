@@ -105,6 +105,14 @@ const EDITORIA_THEME_BY_KEY: Record<string, EditoriaColorTheme> = {
     pillText: "#9a3412",
     pillBorder: "#fdba74",
   },
+  carnaval: {
+    short: "Carnaval",
+    accent: "#c026d3",
+    tintBg: "#fdf4ff",
+    pillBg: "#fae8ff",
+    pillText: "#86198f",
+    pillBorder: "#e879f9",
+  },
 };
 
 export function getEditoriaColorTheme(

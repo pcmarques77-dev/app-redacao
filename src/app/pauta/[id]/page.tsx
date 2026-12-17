@@ -26,8 +26,8 @@ import {
 } from "@/lib/pautas-shared";
 import { parseDeadlineToYmd } from "@/lib/deadline-date";
 import {
-  EDITORIA_OPTIONS,
   EDITORIA_PLACEHOLDER,
+  getEditoriaOptions,
   STATUS_OPTIONS,
 } from "@/lib/pauta-form-options";
 import { withAssignedUsuario } from "@/lib/usuarios-select";
@@ -101,11 +101,12 @@ export default function EditarPauta() {
   );
 
   const editoriaOptions = useMemo(() => {
+    const ativas = getEditoriaOptions();
     const current = editoria.trim();
-    if (current && !EDITORIA_OPTIONS.includes(current)) {
-      return [current, ...EDITORIA_OPTIONS];
+    if (current && !ativas.includes(current)) {
+      return [current, ...ativas];
     }
-    return EDITORIA_OPTIONS;
+    return ativas;
   }, [editoria]);
 
   useEffect(() => {

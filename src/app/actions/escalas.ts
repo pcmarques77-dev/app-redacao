@@ -25,7 +25,7 @@ import {
   normalizeStreamyardHorario,
   NOTA_TEXTO_MAX_LENGTH,
 } from "@/lib/escala-constants";
-import { EDITORIA_OPTIONS } from "@/lib/pauta-form-options";
+import { listAllEditoriaNames } from "@/lib/pauta-form-options";
 import {
   dashboardEscalaQueryRange,
   plannerQueryRangeYm,
@@ -1073,7 +1073,10 @@ export async function saveAgendaAction(
 
   const dataInicio = row.data_inicio?.trim() ?? "";
   const tituloNorm = normalizeAgendaTitulo(row.titulo);
-  const editoriaNorm = normalizeAgendaEditoria(row.editoria, EDITORIA_OPTIONS);
+  const editoriaNorm = normalizeAgendaEditoria(
+    row.editoria,
+    listAllEditoriaNames()
+  );
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dataInicio)) {
     return { ok: false, error: "Data inválida." };

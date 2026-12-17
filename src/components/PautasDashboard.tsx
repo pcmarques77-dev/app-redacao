@@ -56,8 +56,8 @@ import {
   parseDeadlineToYmd,
 } from "@/lib/deadline-date";
 import {
-  EDITORIA_OPTIONS,
   EDITORIA_PLACEHOLDER,
+  getEditoriaOptions,
   STATUS_OPTIONS,
 } from "@/lib/pauta-form-options";
 import {
@@ -1562,14 +1562,16 @@ export function PautasDashboard({
     return nomes.sort((a, b) => a.localeCompare(b, "pt-BR"));
   }, [usuariosFiltro]);
 
+  const editoriaOptionsAtivas = getEditoriaOptions();
+
   const opcoesEditorias = useMemo(() => {
-    const set = new Set<string>(EDITORIA_OPTIONS);
+    const set = new Set<string>(editoriaOptionsAtivas);
     for (const p of pautas) {
       const e = p.editoria?.trim();
       if (e) set.add(e);
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b, "pt-BR"));
-  }, [pautas]);
+  }, [editoriaOptionsAtivas, pautas]);
 
   const pautasFiltradas = useMemo(() => {
     return pautas.filter((p) => {
@@ -1639,14 +1641,14 @@ export function PautasDashboard({
   );
 
   const opcoesEditoriasAgenda = useMemo(() => {
-    const set = new Set<string>(EDITORIA_OPTIONS);
+    const set = new Set<string>(editoriaOptionsAtivas);
     for (const e of escalas) {
       if (!isAgendaTipo(e.tipo)) continue;
       const ed = e.horario?.trim();
       if (ed) set.add(ed);
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b, "pt-BR"));
-  }, [escalas]);
+  }, [editoriaOptionsAtivas, escalas]);
 
   const handleCalendarioPautaChipClick = useCallback(
     (p: PautaRow) => {
@@ -2886,7 +2888,7 @@ export function PautasDashboard({
     >
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="mr-1 font-semibold text-slate-700">Editorias:</span>
-        {EDITORIA_OPTIONS.map((ed) => {
+        {editoriaOptionsAtivas.map((ed) => {
           const theme = getEditoriaColorTheme(ed);
           const selected = filtroEditoria === ed;
           return (
@@ -3554,9 +3556,9 @@ export function PautasDashboard({
                     >
                       <option value="">{EDITORIA_PLACEHOLDER}</option>
                       {(modalEditoria.trim() &&
-                      !EDITORIA_OPTIONS.includes(modalEditoria.trim())
-                        ? [modalEditoria.trim(), ...EDITORIA_OPTIONS]
-                        : EDITORIA_OPTIONS
+                      !editoriaOptionsAtivas.includes(modalEditoria.trim())
+                        ? [modalEditoria.trim(), ...editoriaOptionsAtivas]
+                        : editoriaOptionsAtivas
                       ).map((ed) => (
                         <option key={ed} value={ed}>
                           {ed}

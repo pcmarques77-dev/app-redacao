@@ -26,6 +26,7 @@ const VALID_EDITORIAS = new Set([
   "Cidadania e Direitos",
   "Carreira e Educação",
   "Viagem",
+  "Carnaval",
   "Últimas Notícias",
 ]);
 
